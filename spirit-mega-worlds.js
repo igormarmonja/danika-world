@@ -1,0 +1,601 @@
+// ============================================================================
+// SPIRITFARER MEGA WORLDS PACK (v20261206_1)
+// 1) Мальований рушій інтерактивних предметів (м'ячики, дзвоники, кульки,
+//    зіркові подарунки, автомати сюрпризів, кришталеві фонтани) для ВСІХ локацій
+// 2) Плавні безшовні переходи між зонами (арки, колони, м'яке світло — 0 різких стиків!)
+// 3) 4 НОВІ ВЕЛИЧЕЗНІ НАСИЧЕНІ МЕГА-ЛОКАЦІЇ (по 4 зони = 9,600px кожна!):
+//    - Мега-Школа Colegio Abecé (4 нові мальовані зони)
+//    - Мега-Чачі Пірулі — Країна Розваг (4 зони, 2 нові мальовані + атракціони)
+//    - Мега-Пляж Гандії та Причал Яхт (4 зони, маяк, аквапарк, яхта)
+//    - Мега-ТЦ Ла Віталь та Валенсія (4 зони, атріум, іграшки, басейн, кришталеве горище)
+// ============================================================================
+
+(function () {
+  const ZONE_W = 2400;
+  const VER = '20261206_1';
+
+  // --------------------------------------------------------------------------
+  // 1. СПІЛЬНИЙ РУШІЙ МАЛЬОВАНИХ ІНТЕРАКТИВНИХ ПРЕДМЕТІВ ТА ПЛАВНИХ СТИКІВ
+  // --------------------------------------------------------------------------
+  const propSprites = {};
+  let propsLoaded = false;
+
+  function cutWhiteBg(img, nx, ny, nw, nh) {
+    const sx = Math.round(nx * img.width), sy = Math.round(ny * img.height);
+    const sw = Math.round(nw * img.width), sh = Math.round(nh * img.height);
+    const c = document.createElement('canvas'); c.width = sw; c.height = sh;
+    const ctx = c.getContext('2d'); ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
+    const id = ctx.getImageData(0, 0, sw, sh), d = id.data;
+    const w = sw, h = sh, vis = new Uint8Array(w * h), q = new Int32Array(w * h);
+    let hd = 0, tl = 0;
+    const isW = (i) => { const p = i * 4; return d[p] >= 235 && d[p + 1] >= 235 && d[p + 2] >= 235; };
+    const push = (x, y) => { if (x < 0 || x >= w || y < 0 || y >= h) return; const i = y * w + x; if (!vis[i] && isW(i)) { vis[i] = 1; q[tl++] = i; } };
+    for (let x = 0; x < w; x++) { push(x, 0); push(x, h - 1); }
+    for (let y = 0; y < h; y++) { push(0, y); push(w - 1, y); }
+    while (hd < tl) {
+      const cur = q[hd++], cx = cur % w, cy = (cur / w) | 0;
+      d[cur * 4 + 3] = 0;
+      if (cx > 0) push(cx - 1, cy); if (cx < w - 1) push(cx + 1, cy);
+      if (cy > 0) push(cx, cy - 1); if (cy < h - 1) push(cx, cy + 1);
+    }
+    let minX = w, minY = h, maxX = 0, maxY = 0;
+    for (let y = 1; y < h - 1; y++) {
+      for (let x = 1; x < w - 1; x++) {
+        const i = y * w + x;
+        if (!vis[i]) {
+          const p = i * 4;
+          if (vis[i - 1] || vis[i + 1] || vis[i - w] || vis[i + w]) {
+            const lum = (d[p] + d[p + 1] + d[p + 2]) / 3;
+            if (lum > 220) d[p + 3] = Math.max(0, Math.min(255, (255 - lum) * 7));
+          }
+          if (d[p + 3] > 25) { if (x < minX) minX = x; if (x > maxX) maxX = x; if (y < minY) minY = y; if (y > maxY) maxY = y; }
+        }
+      }
+    }
+    ctx.putImageData(id, 0, 0);
+    const pad = 4; minX = Math.max(0, minX - pad); minY = Math.max(0, minY - pad);
+    maxX = Math.min(w - 1, maxX + pad); maxY = Math.min(h - 1, maxY + pad);
+    const cw = Math.max(16, maxX - minX + 1), ch = Math.max(16, maxY - minY + 1);
+    const out = document.createElement('canvas'); out.width = cw; out.height = ch;
+    out.getContext('2d').drawImage(c, minX, minY, cw, ch, 0, 0, cw, ch);
+    return out;
+  }
+
+  function ensureSharedProps() {
+    if (propsLoaded) return;
+    propsLoaded = true;
+    const sheet = new Image();
+    sheet.crossOrigin = 'anonymous';
+    sheet.src = 'assets/characters/pixar/world_interactive_props_sheet.jpg?v=' + VER;
+    sheet.onload = () => {
+      const keys = ['ball', 'bell', 'balloons', 'stargift', 'vending', 'fountain'];
+      keys.forEach((k, idx) => {
+        propSprites[k] = cutWhiteBg(sheet, (idx % 3) / 3, Math.floor(idx / 3) / 2, 1 / 3, 0.5);
+      });
+    };
+    const pSheet = new Image();
+    pSheet.crossOrigin = 'anonymous';
+    pSheet.src = 'assets/characters/pixar/park_traps_sheet.jpg?v=' + VER;
+    pSheet.onload = () => {
+      const keys = ['poop', 'trash', 'mushroom', 'thorns', 'lever', 'chest'];
+      keys.forEach((k, idx) => {
+        propSprites[k] = cutWhiteBg(pSheet, (idx % 3) / 3, Math.floor(idx / 3) / 2, 1 / 3, 0.5);
+      });
+    };
+    const mSheet = new Image();
+    mSheet.crossOrigin = 'anonymous';
+    mSheet.src = 'assets/characters/pixar/merc_traps_sheet.jpg?v=' + VER;
+    mSheet.onload = () => {
+      const keys = ['juice', 'oranges', 'cushion', 'boxes', 'mlever', 'basket'];
+      keys.forEach((k, idx) => {
+        propSprites[k] = cutWhiteBg(mSheet, (idx % 3) / 3, Math.floor(idx / 3) / 2, 1 / 3, 0.5);
+      });
+    };
+  }
+
+  // Плавний архітектурно-світловий перехід між зонами (прибирає будь-який різкий стик!)
+  function drawSmoothZoneSeam(ctx, seamX, worldH, theme = 'warm') {
+    ctx.save();
+    // 1. М'яка широка вуаль розсіювання 240px
+    const fog = ctx.createLinearGradient(seamX - 140, 0, seamX + 140, 0);
+    if (theme === 'outdoor') {
+      fog.addColorStop(0, 'rgba(254, 249, 195, 0)');
+      fog.addColorStop(0.5, 'rgba(254, 249, 195, 0.42)');
+      fog.addColorStop(1, 'rgba(254, 249, 195, 0)');
+    } else {
+      fog.addColorStop(0, 'rgba(24, 20, 18, 0)');
+      fog.addColorStop(0.45, 'rgba(42, 32, 24, 0.35)');
+      fog.addColorStop(0.55, 'rgba(42, 32, 24, 0.35)');
+      fog.addColorStop(1, 'rgba(24, 20, 18, 0)');
+    }
+    ctx.fillStyle = fog;
+    ctx.fillRect(seamX - 140, 0, 280, worldH);
+
+    // 2. Акуратна дерев'яна / садова аркова колона-перегородка згори, яка природно розділяє зали
+    if (theme === 'indoor' || theme === 'warm') {
+      const colGrad = ctx.createLinearGradient(seamX - 28, 0, seamX + 28, 0);
+      colGrad.addColorStop(0, 'rgba(92, 64, 42, 0.92)');
+      colGrad.addColorStop(0.5, 'rgba(154, 110, 74, 0.96)');
+      colGrad.addColorStop(1, 'rgba(78, 52, 34, 0.92)');
+      ctx.fillStyle = colGrad;
+      // Верхня балка-арка (не перекриває підлогу, щоб Даніка вільно проходила під нею!)
+      ctx.fillRect(seamX - 26, 0, 52, 520);
+      ctx.beginPath();
+      ctx.arc(seamX, 520, 26, 0, Math.PI);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(seamX - 24, 10, 48, 505);
+    }
+    ctx.restore();
+  }
+
+  function drawWorldProp(ctx, sprite, cx, bottomY, maxW, maxH, rot = 0, scaleY = 1) {
+    if (!sprite) return;
+    const asp = sprite.width / sprite.height;
+    let dw = maxW, dh = maxW / asp;
+    if (dh > maxH) { dh = maxH; dw = dh * asp; }
+    ctx.save();
+    ctx.beginPath();
+    ctx.ellipse(cx, bottomY - 2, dw * 0.34, 8, 0, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
+    ctx.fill();
+    ctx.translate(cx, bottomY - dh * 0.5 * scaleY);
+    if (rot) ctx.rotate(rot);
+    ctx.scale(1, scaleY);
+    ctx.drawImage(sprite, -dw * 0.5, -dh * 0.5, dw, dh);
+    ctx.restore();
+  }
+
+  // Малювання масиву інтерактивних предметів на будь-якій локації
+  function renderInteractiveProps(ctx, props, camX, viewW) {
+    ensureSharedProps();
+    const t = performance.now() * 0.004;
+    (props || []).forEach(pr => {
+      if (pr.popped) return;
+      if (pr.x < camX - 180 || pr.x > camX + viewW + 180) return;
+      const sp = propSprites[pr.type];
+      if (!sp) return;
+      let rot = 0, dy = 0, scY = 1;
+      if (pr.animTimer > 0) {
+        if (pr.type === 'bell') rot = Math.sin(pr.animTimer * 24) * 0.35;
+        else if (pr.type === 'stargift' || pr.type === 'vending') scY = 1 + Math.sin(pr.animTimer * 18) * 0.14;
+        else if (pr.type === 'ball') rot = pr.rollAngle || 0;
+      }
+      if (pr.type === 'balloons') dy = Math.sin(t + pr.x * 0.01) * 14 - (pr.floatUp || 0);
+      if (pr.type === 'bell') dy = Math.sin(t * 0.8 + pr.x) * 4;
+      const sz = pr.type === 'vending' ? 165 : (pr.type === 'fountain' ? 145 : (pr.type === 'balloons' ? 150 : (pr.type === 'ball' ? 88 : 112)));
+      drawWorldProp(ctx, sp, pr.x, pr.y + dy, sz, sz, rot, scY);
+    });
+  }
+
+  window.SPIRIT_WORLD_PROPS = {
+    ensureSharedProps,
+    propSprites,
+    drawSmoothZoneSeam,
+    drawWorldProp,
+    renderInteractiveProps
+  };
+
+  // Фабрика рендерера для будь-якої багатозонної мега-локації
+  function makeMegaRenderer(zoneSrcs, seamTheme, platforms, hazards, stations) {
+    const imgs = [];
+    let started = false;
+    return function (ctx, camX, viewW, worldH, state, interactProps) {
+      ensureSharedProps();
+      if (!started) {
+        started = true;
+        zoneSrcs.forEach((src, i) => {
+          const im = new Image();
+          im.src = src + '?v=' + VER;
+          im.onload = () => { imgs[i] = im; };
+        });
+      }
+
+      for (let i = 0; i < zoneSrcs.length; i++) {
+        const zx = i * ZONE_W;
+        if (zx + ZONE_W < camX - 160 || zx > camX + viewW + 160) continue;
+        if (imgs[i]) ctx.drawImage(imgs[i], zx, 0, ZONE_W, worldH);
+        else { ctx.fillStyle = '#1e293b'; ctx.fillRect(zx, 0, ZONE_W, worldH); }
+      }
+      // Плавні переходи між зонами (без різких ліній!)
+      for (let i = 1; i < zoneSrcs.length; i++) {
+        const seamX = i * ZONE_W;
+        if (seamX > camX - 200 && seamX < camX + viewW + 200) {
+          drawSmoothZoneSeam(ctx, seamX, worldH, seamTheme);
+        }
+      }
+
+      // Батути
+      (platforms || []).forEach(p => {
+        if (!p.isTrampoline) return;
+        if (p.x2 < camX - 120 || p.x1 > camX + viewW + 120) return;
+        const sp = p.style === 'cushion' ? propSprites.cushion : propSprites.mushroom;
+        drawWorldProp(ctx, sp, (p.x1 + p.x2) * 0.5, p.y + 72, 128, 102);
+      });
+
+      // Пастки
+      (hazards || []).forEach(hz => {
+        if (hz.x + hz.w < camX - 150 || hz.x - hz.w > camX + viewW + 150) return;
+        if (state.clearedHazards && state.clearedHazards[hz.id]) return;
+        const sp = propSprites[hz.type] || propSprites.trash;
+        drawWorldProp(ctx, sp, hz.x, hz.y + 6, 118, 98);
+      });
+
+      // Фінальна скриня/кошик
+      (stations || []).forEach(st => {
+        if (!st.chestId) return;
+        if (st.x < camX - 150 || st.x > camX + viewW + 150) return;
+        drawWorldProp(ctx, propSprites.chest || propSprites.basket, st.x, st.y + 6, 132, 114);
+      });
+
+      // Багаті інтерактивні предмети (м'ячики, дзвоники, кульки, подарунки, автомати, фонтани!)
+      renderInteractiveProps(ctx, interactProps, camX, viewW);
+    };
+  }
+
+  // ==========================================================================
+  // НОВА ЛОКАЦІЯ №1: МЕГА-ШКОЛА COLEGIO ABECÉ (4 НОВІ МАЛЬОВАНІ ЗОНИ = 9,600px)
+  // ==========================================================================
+  const SCHOOL_ZONES = [
+    'assets/characters/pixar/school_z1_yard.jpg',
+    'assets/characters/pixar/school_z2_class.jpg',
+    'assets/characters/pixar/school_z3_science.jpg',
+    'assets/characters/pixar/school_z4_stage.jpg'
+  ];
+  const SCHOOL_BIOMES = [
+    { x1: 0,    x2: 2400, name: '1/4 • Шкільний Двір Colegio Abecé' },
+    { x1: 2400, x2: 4800, name: '2/4 • Клас та Бібліотека на 2-му поверсі' },
+    { x1: 4800, x2: 7200, name: '3/4 • Лабораторія Науки та Космосу' },
+    { x1: 7200, x2: 9600, name: '4/4 • Їдальня та Театральна Сцена' }
+  ];
+  const SCHOOL_PLATFORMS = [
+    // 2-й поверх бібліотечного балкона у school_z2_class.jpg!
+    { x1: 2400 + 60, x2: 2400 + 1480, y: 540, invisible: true },
+    // Батути
+    { x1: 1480, x2: 1600, y: 1065, isTrampoline: true, style: 'cushion' },
+    { x1: 5980, x2: 6100, y: 1065, isTrampoline: true, style: 'cushion' }
+  ];
+  const SCHOOL_STAIRS = [
+    // Точні прямі діагональні сходи вгору-вліво у school_z2_class.jpg!
+    { id: 'sch_st_lib', points: [{ x: 2400 + 2210, y: 1135 }, { x: 2400 + 1465, y: 540 }] }
+  ];
+  const SCHOOL_HAZARDS = [
+    { id: 'shz_1', type: 'boxes', x: 1120, y: 1135, w: 105, cleanable: true, label: 'Прибрати забуті коробки зі спорту (+10 монет)' },
+    { id: 'shz_2', type: 'juice', x: 5420, y: 1135, w: 96,  cleanable: true, label: 'Витерти розлиту колбу в лабораторії (+10 монет)' },
+    { id: 'shz_3', type: 'trash', x: 7860, y: 1135, w: 94,  cleanable: true, label: 'Прибрати папірці в їдальні (+10 монет)' }
+  ];
+  const SCHOOL_PROPS = [
+    { id: 'sp_ball_1', type: 'ball',     x: 780,  y: 1135, label: 'Шкільний м’яч (пограти з Бруно!)' },
+    { id: 'sp_bell_1', type: 'bell',     x: 1880, y: 920,  label: 'Шкільний дзвінок на урок!' },
+    { id: 'sp_gift_1', type: 'stargift', x: 2400 + 420, y: 540, label: 'Сюрприз у бібліотеці 2-го поверху' },
+    { id: 'sp_vend_1', type: 'vending',  x: 3420, y: 1135, label: 'Автомат шкільних наліпок' },
+    { id: 'sp_fnt_1',  type: 'fountain', x: 5060, y: 1135, label: 'Кришталевий фонтан науки' },
+    { id: 'sp_ball_2', type: 'ball',     x: 6620, y: 1135, label: 'Космічний м’яч-планета' },
+    { id: 'sp_bln_1',  type: 'balloons', x: 8320, y: 950,  label: 'Святкові кульки біля сцени' },
+    { id: 'sp_bell_2', type: 'bell',     x: 8820, y: 920,  label: 'Театральний дзвінок вистави!' }
+  ];
+  const SCHOOL_NPCS = [
+    {
+      id: 'sch_npc_1', name: 'Софія', role: 'Подружка у дворі',
+      sprite: 'assets/characters/char_park_sofia.png',
+      x: 560, y: 1135, patrolMin: 360, patrolMax: 740, speed: 68, facing: 1,
+      questId: 'q_mschool_1', isPuzzle: true, enSpeak: 'School Playground',
+      puzzle: { q: 'Шкільна Англійська: Як англійською перекладається «Шкільний двір / Майданчик»?', options: ['School Playground', 'Kitchen Table', 'Beach Lighthouse'], correct: 0 },
+      rewardCoins: 40, rewardXp: 50,
+      dialogBefore: 'Привіт, Даніко! Поглянь, яка величезна наша школа Colegio Abecé! Тут можна грати в м’яч, дзвонити у дзвіночки та підніматися в бібліотеку на 2-й поверх! Готова до першої загадки?',
+      dialogAfter: 'Супер! Заходь у клас праворуч і піднімайся сходами в бібліотеку!'
+    },
+    {
+      id: 'sch_npc_2', name: 'Вчитель Матео', role: 'Математика та Читання',
+      sprite: 'assets/characters/char_school_mateo.png',
+      x: 2400 + 860, y: 540, patrolMin: 2400 + 520, patrolMax: 2400 + 1240, speed: 60, facing: 1,
+      questId: 'q_mschool_2', isPuzzle: true, enSpeak: 'Library and Books',
+      puzzle: { q: 'Задача Бібліотеки: На верхній полиці 9 книжок, а на нижній — на 4 більше. Скільки книжок на нижній полиці?', options: ['13 книжок', '12 книжок', '14 книжок'], correct: 0 },
+      rewardCoins: 45, rewardXp: 60,
+      dialogBefore: 'Вітаю на 2-му поверсі бібліотеки! Спробуй розв’язати мою задачку про книжки!',
+      dialogAfter: 'Молодець, відміннице! Тепер завітай у Лабораторію Космосу праворуч!'
+    },
+    {
+      id: 'sch_npc_3', name: 'Лукас', role: 'Юний Астроном',
+      sprite: 'assets/characters/char_beach_lucas.png',
+      x: 5860, y: 1135, patrolMin: 5600, patrolMax: 6180, speed: 66, facing: -1,
+      questId: 'q_mschool_3', isPuzzle: true, enSpeak: 'Planet Earth and Moon',
+      puzzle: { q: 'Загадка Космосу: Яка планета в нашій Сонячній системі відома своїми великими кільцями?', options: ['Сатурн (Saturn)', 'Марс (Mars)', 'Меркурій'], correct: 0 },
+      rewardCoins: 50, rewardXp: 65,
+      dialogBefore: 'Вау, подивись на планети під стелею! Знаєш, яка планета має великі красиві кільця?',
+      dialogAfter: 'Блискуче! Попереду Шкільна Сцена з роялем і Скарбом Відмінниці!'
+    },
+    {
+      id: 'sch_npc_4', name: 'Хлоя', role: 'Режисерка Вистави',
+      sprite: 'assets/characters/char_mall_chloe.png',
+      x: 8540, y: 1135, patrolMin: 8220, patrolMax: 8860, speed: 62, facing: -1,
+      questId: 'q_mschool_4', isPuzzle: true, enSpeak: 'Music and Piano',
+      puzzle: { q: 'Музична Англійська: Як англійською називається інструмент «Піаніно / Рояль» та «Музика»?', options: ['Piano and Music', 'Chair and Door', 'Apple and Milk'], correct: 0 },
+      rewardCoins: 75, rewardXp: 90,
+      dialogBefore: 'Ура, ти дійшла до нашої Театральної Сцени! Відгадай музичну англійську загадку за кубок школи!',
+      dialogAfter: 'Браво! Відкривай Золоту Скриню Відмінниці праворуч!'
+    }
+  ];
+  const SCHOOL_STATIONS = [
+    { id: 'sch_grand_chest', x: 9160, y: 1135, title: 'Золота Скриня Відмінниці', prompt: 'Відкрити Скарб Школи (+100 монет)', chestId: 'ch_megaschool', bonus: 100 }
+  ];
+  const SCHOOL_SECRETS = [
+    { id: 'ms_h1', x: 340,         y: 860, invisible: true, enWord: 'School Arch',   label: 'Шкільна арка (School Arch)',     coins: 30, xp: 25 },
+    { id: 'ms_h2', x: 2400 + 680,  y: 840, invisible: true, enWord: 'Chalkboard',    label: 'Шкільна дошка (Chalkboard)',     coins: 35, xp: 25 },
+    { id: 'ms_h3', x: 2400 + 1120, y: 460, invisible: true, enWord: 'Fairy Lights',  label: 'Гірлянда бібліотеки (Lights)',   coins: 35, xp: 30 },
+    { id: 'ms_h4', x: 4800 + 1150, y: 460, invisible: true, enWord: 'Solar System',  label: 'Сонячна система (Solar System)', coins: 40, xp: 35 },
+    { id: 'ms_h5', x: 7200 + 1780, y: 900, invisible: true, enWord: 'Grand Piano',   label: 'Шкільний рояль (Grand Piano)',   coins: 45, xp: 35 }
+  ];
+  const SCHOOL_DOORS = [
+    { id: 'sch_d_left',  x: 150,  y: 1135, label: 'Вийти у Мега-Меркадону', targetRoom: 'mercadona',   targetX: 320, targetY: 1135, needKey: null },
+    { id: 'sch_d_right', x: 9440, y: 1135, label: 'Вийти у Чачі Пірулі',    targetRoom: 'mega_chachi', targetX: 320, targetY: 1135, needKey: null }
+  ];
+
+  // ==========================================================================
+  // НОВА ЛОКАЦІЯ №2: МЕГА-ЧАЧІ ПІРУЛІ — КРАЇНА РОЗВАГ (4 ЗОНИ = 9,600px)
+  // ==========================================================================
+  const CHACHI_ZONES = [
+    'assets/characters/pixar/chachi_z1_ballpit.jpg',
+    'assets/characters/pixar/chachi_z2_castle.jpg',
+    'assets/locations/loc_chachi_arcade.jpg',
+    'assets/locations/loc_chachi_inflatable.jpg'
+  ];
+  const CHACHI_BIOMES = [
+    { x1: 0,    x2: 2400, name: '1/4 • Веселковий Вхід та Басейн Кульок' },
+    { x1: 2400, x2: 4800, name: '2/4 • Батут-Замок та 2-й Поверх Форту' },
+    { x1: 4800, x2: 7200, name: '3/4 • Зала Ігрових Автоматів і Призів' },
+    { x1: 7200, x2: 9600, name: '4/4 • Гігантські Гірки та Сюрпризи' }
+  ];
+  const CHACHI_PLATFORMS = [
+    // 2-й поверх з подушками та гірляндами у chachi_z2_castle.jpg!
+    { x1: 2400 + 160, x2: 2400 + 1390, y: 575, invisible: true },
+    // Сам батут-замок працює як гігантський батут!
+    { x1: 2400 + 360, x2: 2400 + 760,  y: 1060, isTrampoline: true, style: 'cushion' },
+    { x1: 5620,       x2: 5740,        y: 1065, isTrampoline: true, style: 'cushion' }
+  ];
+  const CHACHI_STAIRS = [
+    // Прямі діагональні сходи у chachi_z2_castle.jpg!
+    { id: 'ch_st_fort', points: [{ x: 2400 + 1930, y: 1135 }, { x: 2400 + 1365, y: 575 }] }
+  ];
+  const CHACHI_HAZARDS = [
+    { id: 'chhz_1', type: 'juice', x: 1020, y: 1135, w: 96, cleanable: true, label: 'Витерти розлитий лимонад (+10 монет)' },
+    { id: 'chhz_2', type: 'trash', x: 6180, y: 1135, w: 94, cleanable: true, label: 'Прибрати святкові стаканчики (+10 монет)' }
+  ];
+  const CHACHI_PROPS = [
+    { id: 'cp_bln_1',  type: 'balloons', x: 620,  y: 940,  label: 'Веселкові кульки (лопнути за конфеті!)' },
+    { id: 'cp_ball_1', type: 'ball',     x: 1380, y: 1135, label: 'Стрибучий м’ячик басейну' },
+    { id: 'cp_gift_1', type: 'stargift', x: 2400 + 520, y: 575, label: 'Зірковий подарунок на 2-му поверсі' },
+    { id: 'cp_bln_2',  type: 'balloons', x: 2400 + 1140, y: 480, label: 'Кульки біля форту' },
+    { id: 'cp_vend_1', type: 'vending',  x: 5280, y: 1135, label: 'Автомат плюшевих призів!' },
+    { id: 'cp_bell_1', type: 'bell',     x: 6580, y: 920,  label: 'Дзвінок джекпоту!' },
+    { id: 'cp_fnt_1',  type: 'fountain', x: 7860, y: 1135, label: 'Фонтан мильних бульбашок' },
+    { id: 'cp_ball_2', type: 'ball',     x: 8520, y: 1135, label: 'Великий ігровий м’яч' }
+  ];
+  const CHACHI_NPCS = [
+    {
+      id: 'ch_npc_1', name: 'Ніколь', role: 'Аніматорка Чачі Пірулі',
+      sprite: 'assets/characters/char_pet_nicole.png',
+      x: 540, y: 1135, patrolMin: 340, patrolMax: 780, speed: 70, facing: 1,
+      questId: 'q_mchachi_1', isPuzzle: true, enSpeak: 'Rainbow Ball Pit',
+      puzzle: { q: 'Свято Англійської: Як англійською перекладається «Веселка» та «Кулька / М’яч»?', options: ['Rainbow and Ball', 'Snow and Winter', 'Table and Spoon'], correct: 0 },
+      rewardCoins: 40, rewardXp: 50,
+      dialogBefore: 'Ура! Ласкаво просимо в Чачі Пірулі! Лопай кульки, стрибай на замку-батуті та піднімайся на 2-й поверх форту! Відгадай святкову загадку!',
+      dialogAfter: 'Супер! Стрибай на пастельний замок у наступній залі!'
+    },
+    {
+      id: 'ch_npc_2', name: 'Лео', role: 'Капітан Ігрового Форту',
+      sprite: 'assets/characters/char_hotel_leo.png',
+      x: 2400 + 820, y: 575, patrolMin: 2400 + 420, patrolMax: 2400 + 1220, speed: 62, facing: 1,
+      questId: 'q_mchachi_2', isPuzzle: true, enSpeak: 'Bouncy Castle',
+      puzzle: { q: 'Загадка Форту: На святі було 7 рожевих кульок і 8 блакитних. Скільки всього кульок?', options: ['15 кульок', '14 кульок', '16 кульок'], correct: 0 },
+      rewardCoins: 50, rewardXp: 60,
+      dialogBefore: 'Круто, ти на 2-му поверсі дерев’яного форту! Порахуй наші святкові кульки!',
+      dialogAfter: 'Молодець! Попереду Зала Автоматів і Головний Приз!'
+    },
+    {
+      id: 'ch_npc_3', name: 'Ніко', role: 'Майстер Солодкої Вати',
+      sprite: 'assets/characters/char_cafe_nico.png',
+      x: 8240, y: 1135, patrolMin: 7940, patrolMax: 8560, speed: 64, facing: -1,
+      questId: 'q_mchachi_3', isPuzzle: true, enSpeak: 'Happy Birthday Party',
+      puzzle: { q: 'Англійська Вечірка: Що означає веселий вигук «Happy Party»?', options: ['Весела Вечірка', 'Сумний дощ', 'Тихій ранок'], correct: 0 },
+      rewardCoins: 75, rewardXp: 90,
+      dialogBefore: 'Ти пройшла всі атракціони Чачі Пірулі! Розгадай фінальну загадку вечірки!',
+      dialogAfter: 'Забирай супер-скарб із Золотої Скрині поруч!'
+    }
+  ];
+  const CHACHI_STATIONS = [
+    { id: 'ch_grand_chest', x: 9120, y: 1135, title: 'Золота Скриня Чачі Пірулі', prompt: 'Відкрити Святковий Скарб (+110 монет)', chestId: 'ch_megachachi', bonus: 110 }
+  ];
+  const CHACHI_SECRETS = [
+    { id: 'mcch_1', x: 540,         y: 660, invisible: true, enWord: 'Rainbow Arch',  label: 'Веселкова арка (Rainbow Arch)',  coins: 30, xp: 25 },
+    { id: 'mcch_2', x: 1620,        y: 880, invisible: true, enWord: 'Ball Pit Slide',label: 'Гірка у кульки (Slide)',         coins: 35, xp: 25 },
+    { id: 'mcch_3', x: 2400 + 520,  y: 820, invisible: true, enWord: 'Bouncy Castle', label: 'Замок-батут (Bouncy Castle)',    coins: 40, xp: 30 },
+    { id: 'mcch_4', x: 5860,        y: 860, invisible: true, enWord: 'Arcade Prize',  label: 'Секретний жетон автомата',       coins: 45, xp: 35 }
+  ];
+  const CHACHI_DOORS = [
+    { id: 'ch_d_left',  x: 150,  y: 1135, label: 'Повернутися у Мега-Школу', targetRoom: 'mega_school', targetX: 9000, targetY: 1135, needKey: null },
+    { id: 'ch_d_right', x: 9440, y: 1135, label: 'Вийти на Мега-Пляж Гандії', targetRoom: 'mega_beach', targetX: 320,  targetY: 1145, needKey: null }
+  ];
+
+  // ==========================================================================
+  // НОВА ЛОКАЦІЯ №3: МЕГА-ПЛЯЖ ГАНДІЇ ТА ПРИЧАЛ ЯХТ (4 ЗОНИ = 9,600px)
+  // ==========================================================================
+  const BEACH_ZONES = [
+    'assets/characters/pixar/spirit_room3_beach.jpg',
+    'assets/locations/loc_beach_cafe.jpg',
+    'assets/locations/loc_beach_waterpark.jpg',
+    'assets/locations/loc_beach_yacht.jpg'
+  ];
+  const BEACH_BIOMES = [
+    { x1: 0,    x2: 2400, name: '1/4 • Золотий Пляж та Маяк Гандії' },
+    { x1: 2400, x2: 4800, name: '2/4 • Пляжне Кафе під Пальмами' },
+    { x1: 4800, x2: 7200, name: '3/4 • Аквапарк на Воді та Гірки' },
+    { x1: 7200, x2: 9600, name: '4/4 • Причал Білосніжної Яхти' }
+  ];
+  const BEACH_PLATFORMS = [
+    { x1: 380, x2: 1280, y: 520, invisible: true },
+    { x1: 3120, x2: 3240, y: 1070, isTrampoline: true, style: 'mushroom' },
+    { x1: 5820, x2: 5940, y: 1070, isTrampoline: true, style: 'cushion' }
+  ];
+  const BEACH_STAIRS = [
+    { id: 'mb_st_lh', points: [{ x: 1690, y: 1145 }, { x: 930, y: 520 }] }
+  ];
+  const BEACH_HAZARDS = [
+    { id: 'bhz_1', type: 'trash',   x: 2920, y: 1145, w: 94,  cleanable: true, label: 'Прибрати пляж від пластику (+10 монет)' },
+    { id: 'bhz_2', type: 'oranges', x: 5280, y: 1145, w: 105, cleanable: true, label: 'Зібрати розсипані фрукти біля басейну (+10 монет)' },
+    { id: 'bhz_3', type: 'juice',   x: 7940, y: 1145, w: 96,  cleanable: true, label: 'Витерти коктейль на причалі (+10 монет)' }
+  ];
+  const BEACH_PROPS = [
+    { id: 'bp_ball_1', type: 'ball',     x: 1180, y: 1145, label: 'Пляжний м’яч!' },
+    { id: 'bp_bell_1', type: 'bell',     x: 680,  y: 380,  label: 'Дзвін Маяка Гандії!' },
+    { id: 'bp_fnt_1',  type: 'fountain', x: 3560, y: 1145, label: 'Освіжаючий пляжний фонтан' },
+    { id: 'bp_vend_1', type: 'vending',  x: 4220, y: 1145, label: 'Автомат літніх сюрпризів' },
+    { id: 'bp_bln_1',  type: 'balloons', x: 6320, y: 950,  label: 'Повітряні кульки аквапарку' },
+    { id: 'bp_gift_1', type: 'stargift', x: 8420, y: 1145, label: 'Морська зірка-подарунок' }
+  ];
+  const BEACH_NPCS = [
+    {
+      id: 'mb_npc_1', name: 'Лукас', role: 'Доглядач Маяка',
+      sprite: 'assets/characters/char_beach_lucas.png',
+      x: 840, y: 1145, patrolMin: 620, patrolMax: 1080, speed: 66, facing: 1,
+      questId: 'q_mbeach_1', isPuzzle: true, enSpeak: 'Sunny Beach and Sea',
+      puzzle: { q: 'Морська Англійська: Як перекладається «Sunny Beach and Blue Sea»?', options: ['Сонячний Пляж і Блакитне Море', 'Темний Ліс і Гори', 'Зимовий Сніг і Лід'], correct: 0 },
+      rewardCoins: 45, rewardXp: 55,
+      dialogBefore: 'Привіт на Мега-Пляжі Гандії! Піднімися на Маяк, пограй у пляжний м’яч із Бруно і прогуляйся аж до причалу яхт! Готова до морської загадки?',
+      dialogAfter: 'Супер! Йди далі вздовж узбережжя до Пляжного Кафе та Аквапарку!'
+    },
+    {
+      id: 'mb_npc_2', name: 'Пекар Пепе', role: 'Капітан Яхти',
+      sprite: 'assets/characters/char_market_pepe.png',
+      x: 8680, y: 1145, patrolMin: 8380, patrolMax: 8960, speed: 60, facing: -1,
+      questId: 'q_mbeach_2', isPuzzle: true, enSpeak: 'White Yacht and Dolphins',
+      puzzle: { q: 'Іспанська на Яхті: Як іспанською називається «Море»?', options: ['El Mar (Ель Мар)', 'La Casa', 'El Gato'], correct: 0 },
+      rewardCoins: 80, rewardXp: 95,
+      dialogBefore: 'Вітаю на причалі Білосніжної Яхти! Відгадай іспанське слово за Скарб Піратів!',
+      dialogAfter: 'Молодець, капітане Даніко! Відкривай Піратську Скриню поруч!'
+    }
+  ];
+  const BEACH_STATIONS = [
+    { id: 'mb_grand_chest', x: 9180, y: 1145, title: 'Піратська Скриня Яхти', prompt: 'Відкрити Морський Скарб (+110 монет)', chestId: 'ch_megabeach', bonus: 110 }
+  ];
+  const BEACH_SECRETS = [
+    { id: 'mb_h1', x: 2040, y: 1020, invisible: true, enWord: 'Palm Treasure', label: 'Скарб під пальмою',   coins: 35, xp: 25 },
+    { id: 'mb_h2', x: 3820, y: 880,  invisible: true, enWord: 'Ice Cream',     label: 'Морозиво в кафе',     coins: 35, xp: 30 },
+    { id: 'mb_h3', x: 6140, y: 860,  invisible: true, enWord: 'Water Slide',   label: 'Водна гірка (Slide)', coins: 40, xp: 35 },
+    { id: 'mb_h4', x: 8120, y: 880,  invisible: true, enWord: 'Captain Hat',   label: 'Капітанська шапка',   coins: 45, xp: 35 }
+  ];
+  const BEACH_DOORS = [
+    { id: 'mb_d_left',  x: 150,  y: 1145, label: 'Повернутися в Чачі Пірулі', targetRoom: 'mega_chachi',   targetX: 9000, targetY: 1135, needKey: null },
+    { id: 'mb_d_right', x: 9440, y: 1145, label: 'Вирушити в Ла Віталь / Валенсію', targetRoom: 'mega_valencia', targetX: 320, targetY: 1145, needKey: null }
+  ];
+
+  // ==========================================================================
+  // НОВА ЛОКАЦІЯ №4: МЕГА-ТЦ ЛА ВІТАЛЬ ТА ВАЛЕНСІЯ (4 ЗОНИ = 9,600px)
+  // ==========================================================================
+  const VAL_ZONES = [
+    'assets/locations/loc_vital_atrium.jpg',
+    'assets/locations/loc_vital_toys.jpg',
+    'assets/characters/pixar/spirit_room4_hotel.jpg',
+    'assets/characters/pixar/spirit_room6_boutique.jpg'
+  ];
+  const VAL_BIOMES = [
+    { x1: 0,    x2: 2400, name: '1/4 • Скляний Атріум ТЦ Ла Віталь' },
+    { x1: 2400, x2: 4800, name: '2/4 • Королівство Іграшок' },
+    { x1: 4800, x2: 7200, name: '3/4 • Гранд-Готель Валенсії з Басейном' },
+    { x1: 7200, x2: 9600, name: '4/4 • Модний Палац та Кришталеве Горище' }
+  ];
+  const VAL_PLATFORMS = [
+    // 2-й поверх басейну у spirit_room4_hotel.jpg (Зона 3)
+    { x1: 4800 + 100, x2: 4800 + 2320, y: 555, invisible: true },
+    // 2-й поверх кришталевого горища у spirit_room6_boutique.jpg (Зона 4)
+    { x1: 7200 + 110, x2: 7200 + 2290, y: 690, invisible: true },
+    { x1: 1580, x2: 1700, y: 1070, isTrampoline: true, style: 'cushion' }
+  ];
+  const VAL_STAIRS = [
+    { id: 'mv_st_hot', points: [{ x: 4800 + 1745, y: 1145 }, { x: 4800 + 1065, y: 555 }] },
+    { id: 'mv_st_btq', points: [{ x: 7200 + 985,  y: 1145 }, { x: 7200 + 1470, y: 690 }] }
+  ];
+  const VAL_HAZARDS = [
+    { id: 'vhz_1', type: 'boxes', x: 3120, y: 1145, w: 110, cleanable: true, label: 'Скласти коробки іграшок (+10 монет)' },
+    { id: 'vhz_2', type: 'juice', x: 5640, y: 1145, w: 96,  cleanable: true, label: 'Витерти смузі в готелі (+10 монет)' }
+  ];
+  const VAL_PROPS = [
+    { id: 'vp_fnt_1',  type: 'fountain', x: 1180, y: 1145, label: 'Центральний фонтан Ла Віталь' },
+    { id: 'vp_bln_1',  type: 'balloons', x: 2040, y: 940,  label: 'Святкові кульки атріуму' },
+    { id: 'vp_vend_1', type: 'vending',  x: 3680, y: 1145, label: 'Автомат іграшок-сюрпризів!' },
+    { id: 'vp_ball_1', type: 'ball',     x: 4220, y: 1145, label: 'Стрибучий м’яч магазину іграшок' },
+    { id: 'vp_gift_1', type: 'stargift', x: 4800 + 1960, y: 555, label: 'VIP-подарунок біля басейну на даху' },
+    { id: 'vp_bell_1', type: 'bell',     x: 7200 + 620,  y: 920, label: 'Дзвіночок Бутіка Валенсії' },
+    { id: 'vp_fnt_2',  type: 'fountain', x: 7200 + 2020, y: 690, label: 'Кришталеве джерело горища' }
+  ];
+  const VAL_NPCS = [
+    {
+      id: 'mv_npc_1', name: 'Хлоя', role: 'Гід ТЦ Ла Віталь',
+      sprite: 'assets/characters/char_mall_chloe.png',
+      x: 640, y: 1145, patrolMin: 420, patrolMax: 880, speed: 65, facing: 1,
+      questId: 'q_mval_1', isPuzzle: true, enSpeak: 'Shopping Mall and Toys',
+      puzzle: { q: 'English Shopping: Як англійською перекладається «Магазин Іграшок»?', options: ['Toy Store (Той Стор)', 'Green Park', 'Blue Ocean'], correct: 0 },
+      rewardCoins: 50, rewardXp: 65,
+      dialogBefore: 'Ласкаво просимо у величезний ТЦ Ла Віталь та Валенсію! Тут є фонтан, Королівство Іграшок, готель із басейном на даху і Зоряне Горище! Готова до загадки?',
+      dialogAfter: 'Супер! Заходь у Королівство Іграшок праворуч!'
+    },
+    {
+      id: 'mv_npc_2', name: 'Бармен Ніко', role: 'Готель Валенсії',
+      sprite: 'assets/characters/char_cafe_nico.png',
+      x: 4800 + 1120, y: 1145, patrolMin: 4800 + 820, patrolMax: 4800 + 1380, speed: 62, facing: -1,
+      questId: 'q_mval_2', isPuzzle: true, enSpeak: 'Swimming Pool',
+      puzzle: { q: 'Англійська на Відпочинку: Як англійською називається «Басейн» на даху готелю?', options: ['Swimming Pool', 'School Desk', 'Red Bus'], correct: 0 },
+      rewardCoins: 60, rewardXp: 75,
+      dialogBefore: 'Піднімайся парадними сходами на дах до басейну! А спочатку відгадай, як буде «Басейн» англійською!',
+      dialogAfter: 'Клас! Далі праворуч — Королівський Бутік і Кришталеве Горище Скарбів!'
+    }
+  ];
+  const VAL_STATIONS = [
+    { id: 'mv_wardrobe',    x: 7200 + 1750, y: 1145, title: 'Примірочна Валенсії', prompt: 'Відкрити весь Гардероб (56 образів)', action: 'wardrobe' },
+    { id: 'mv_grand_chest', x: 7200 + 460,  y: 690,  title: 'Королівський Скарб Валенсії', prompt: 'Відкрити Гранд-Скарб (+150 монет)', chestId: 'ch_megavalencia', bonus: 150 }
+  ];
+  const VAL_SECRETS = [
+    { id: 'mv_h1', x: 1180,        y: 860, invisible: true, enWord: 'Fountain Wish', label: 'Монетка в атріумі',        coins: 35, xp: 30 },
+    { id: 'mv_h2', x: 3420,        y: 840, invisible: true, enWord: 'Teddy Bear',    label: 'Плюшевий ведмедик',        coins: 40, xp: 35 },
+    { id: 'mv_h3', x: 4800 + 760,  y: 440, invisible: true, enWord: 'Water Slide',   label: 'Гірка басейну на даху',    coins: 45, xp: 35 },
+    { id: 'mv_h4', x: 7200 + 2020, y: 560, invisible: true, enWord: 'Magic Mirror',  label: 'Чарівне дзеркало горища',  coins: 55, xp: 45 }
+  ];
+  const VAL_DOORS = [
+    { id: 'mv_d_left',  x: 150,  y: 1145, label: 'Повернутися на Мега-Пляж', targetRoom: 'mega_beach', targetX: 9000, targetY: 1145, needKey: null },
+    { id: 'mv_d_right', x: 9440, y: 1145, label: 'Повернутися у Віллу Гандії', targetRoom: 'villa', targetX: 1900, targetY: 1135, needKey: null }
+  ];
+
+  // Експортуємо всі 4 нові мега-локації!
+  window.MEGA_SCHOOL_DATA = {
+    WORLD_W: 9600, GROUND_Y: 1135, BIOMES: SCHOOL_BIOMES, PLATFORMS: SCHOOL_PLATFORMS,
+    STAIR_PATHS: SCHOOL_STAIRS, HAZARDS: SCHOOL_HAZARDS, LEVERS: [], MOVING_NPCS: SCHOOL_NPCS,
+    SECRETS: SCHOOL_SECRETS, STATIONS: SCHOOL_STATIONS, DOORS: SCHOOL_DOORS, INTERACT_PROPS: SCHOOL_PROPS,
+    getBiomeAt: (x) => SCHOOL_BIOMES.find(b => x >= b.x1 && x < b.x2) || SCHOOL_BIOMES[SCHOOL_BIOMES.length - 1],
+    renderWorld: makeMegaRenderer(SCHOOL_ZONES, 'indoor', SCHOOL_PLATFORMS, SCHOOL_HAZARDS, SCHOOL_STATIONS)
+  };
+
+  window.MEGA_CHACHI_DATA = {
+    WORLD_W: 9600, GROUND_Y: 1135, BIOMES: CHACHI_BIOMES, PLATFORMS: CHACHI_PLATFORMS,
+    STAIR_PATHS: CHACHI_STAIRS, HAZARDS: CHACHI_HAZARDS, LEVERS: [], MOVING_NPCS: CHACHI_NPCS,
+    SECRETS: CHACHI_SECRETS, STATIONS: CHACHI_STATIONS, DOORS: CHACHI_DOORS, INTERACT_PROPS: CHACHI_PROPS,
+    getBiomeAt: (x) => CHACHI_BIOMES.find(b => x >= b.x1 && x < b.x2) || CHACHI_BIOMES[CHACHI_BIOMES.length - 1],
+    renderWorld: makeMegaRenderer(CHACHI_ZONES, 'indoor', CHACHI_PLATFORMS, CHACHI_HAZARDS, CHACHI_STATIONS)
+  };
+
+  window.MEGA_BEACH_DATA = {
+    WORLD_W: 9600, GROUND_Y: 1145, BIOMES: BEACH_BIOMES, PLATFORMS: BEACH_PLATFORMS,
+    STAIR_PATHS: BEACH_STAIRS, HAZARDS: BEACH_HAZARDS, LEVERS: [], MOVING_NPCS: BEACH_NPCS,
+    SECRETS: BEACH_SECRETS, STATIONS: BEACH_STATIONS, DOORS: BEACH_DOORS, INTERACT_PROPS: BEACH_PROPS,
+    getBiomeAt: (x) => BEACH_BIOMES.find(b => x >= b.x1 && x < b.x2) || BEACH_BIOMES[BEACH_BIOMES.length - 1],
+    renderWorld: makeMegaRenderer(BEACH_ZONES, 'outdoor', BEACH_PLATFORMS, BEACH_HAZARDS, BEACH_STATIONS)
+  };
+
+  window.MEGA_VALENCIA_DATA = {
+    WORLD_W: 9600, GROUND_Y: 1145, BIOMES: VAL_BIOMES, PLATFORMS: VAL_PLATFORMS,
+    STAIR_PATHS: VAL_STAIRS, HAZARDS: VAL_HAZARDS, LEVERS: [], MOVING_NPCS: VAL_NPCS,
+    SECRETS: VAL_SECRETS, STATIONS: VAL_STATIONS, DOORS: VAL_DOORS, INTERACT_PROPS: VAL_PROPS,
+    getBiomeAt: (x) => VAL_BIOMES.find(b => x >= b.x1 && x < b.x2) || VAL_BIOMES[VAL_BIOMES.length - 1],
+    renderWorld: makeMegaRenderer(VAL_ZONES, 'indoor', VAL_PLATFORMS, VAL_HAZARDS, VAL_STATIONS)
+  };
+})();

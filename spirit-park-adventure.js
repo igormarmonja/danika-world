@@ -287,14 +287,9 @@
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(zx, 0, ZONE_W, worldH);
       }
-      // М'яке сонячне розтушовування на стику зон
-      if (i > 0) {
-        const g = ctx.createLinearGradient(zx - 90, 0, zx + 90, 0);
-        g.addColorStop(0, 'rgba(254, 243, 199, 0)');
-        g.addColorStop(0.5, 'rgba(254, 243, 199, 0.22)');
-        g.addColorStop(1, 'rgba(254, 243, 199, 0)');
-        ctx.fillStyle = g;
-        ctx.fillRect(zx - 90, 0, 180, worldH);
+      // Плавний перехід між зонами (без різких вертикальних швів!)
+      if (i > 0 && window.SPIRIT_WORLD_PROPS) {
+        window.SPIRIT_WORLD_PROPS.drawSmoothZoneSeam(ctx, zx, worldH, 'outdoor');
       }
     }
 
@@ -339,7 +334,21 @@
     if (chestSt && chestSt.x > camX - 150 && chestSt.x < camX + viewW + 150) {
       drawProp(ctx, propSprites.chest, chestSt.x, chestSt.y + 4, 125, 108);
     }
+    if (window.SPIRIT_WORLD_PROPS && arguments[5]) {
+      window.SPIRIT_WORLD_PROPS.renderInteractiveProps(ctx, arguments[5], camX, viewW);
+    }
   }
+
+  const INTERACT_PROPS = [
+    { id: 'pk_p1', type: 'ball',     x: 1050,  y: GROUND_Y, label: 'Парковий м’ячик Бруно!' },
+    { id: 'pk_p2', type: 'fountain', x: 2150,  y: GROUND_Y, label: 'Кришталевий фонтан парку' },
+    { id: 'pk_p3', type: 'balloons', x: 3120,  y: 930,      label: 'Святкові кульки на майданчику' },
+    { id: 'pk_p4', type: 'vending',  x: 4460,  y: GROUND_Y, label: 'Автомат смаколиків Бруно' },
+    { id: 'pk_p5', type: 'bell',     x: 6960,  y: 910,      label: 'Дзвіночок біля річки' },
+    { id: 'pk_p6', type: 'stargift', x: 7200 + 1820, y: 650, label: 'Сюрприз на дереві' },
+    { id: 'pk_p7', type: 'ball',     x: 11350, y: GROUND_Y, label: 'Веселий м’яч лабіринту' },
+    { id: 'pk_p8', type: 'fountain', x: 13260, y: GROUND_Y, label: 'Фонтан Бажань біля Водоспаду' }
+  ];
 
   window.MEGA_PARK_DATA = {
     WORLD_W: PARK_W,
@@ -353,6 +362,7 @@
     SECRETS,
     STATIONS,
     DOORS,
+    INTERACT_PROPS,
     getBiomeAt,
     renderMegaParkWorld
   };

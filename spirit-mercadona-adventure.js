@@ -316,13 +316,21 @@
   function renderMegaMercadonaWorld(ctx, camX, viewW, worldH, state) {
     ensureAssetsLoaded();
 
-    // 1. Малюємо 7 безшовних мальованих панорам Меркадони (16,800px)!
+    // 1. Малюємо 7 безшовних мальованих панорам Меркадони (16,800px) + плавні арки-переходи!
     for (let i = 0; i < ZONE_SRCS.length; i++) {
       const zx = i * ZONE_W;
-      if (zx + ZONE_W < camX - 100 || zx > camX + viewW + 100) continue;
+      if (zx + ZONE_W < camX - 160 || zx > camX + viewW + 160) continue;
       const img = zoneImgs[i];
       if (img) ctx.drawImage(img, zx, 0, ZONE_W, worldH);
       else { ctx.fillStyle = '#1e293b'; ctx.fillRect(zx, 0, ZONE_W, worldH); }
+    }
+    if (window.SPIRIT_WORLD_PROPS) {
+      for (let i = 1; i < ZONE_SRCS.length; i++) {
+        const seamX = i * ZONE_W;
+        if (seamX > camX - 200 && seamX < camX + viewW + 200) {
+          window.SPIRIT_WORLD_PROPS.drawSmoothZoneSeam(ctx, seamX, worldH, 'indoor');
+        }
+      }
     }
 
     // 2. Мальовані подушки-батути
@@ -367,7 +375,22 @@
       ctx.fillText(sec.enWord, sec.x, sec.y - 1);
       ctx.restore();
     });
+    if (window.SPIRIT_WORLD_PROPS && arguments[5]) {
+      window.SPIRIT_WORLD_PROPS.renderInteractiveProps(ctx, arguments[5], camX, viewW);
+    }
   }
+
+  const INTERACT_PROPS = [
+    { id: 'mc_p1', type: 'bell',     x: 1120,  y: 920,      label: 'Дзвінок Вітання Меркадони!' },
+    { id: 'mc_p2', type: 'balloons', x: 2120,  y: 940,      label: 'Кульки біля входу' },
+    { id: 'mc_p3', type: 'ball',     x: 3880,  y: GROUND_Y, label: 'Іграшковий м’ячик у фруктовому залі' },
+    { id: 'mc_p4', type: 'stargift', x: 4800 + 1860, y: 650, label: 'Подарунковий десерт у Кафе на 2-му поверсі' },
+    { id: 'mc_p5', type: 'vending',  x: 7860,  y: GROUND_Y, label: 'Автомат йогуртів-сюрпризів' },
+    { id: 'mc_p6', type: 'fountain', x: 9960,  y: GROUND_Y, label: 'Питний фонтанчик для Бруно' },
+    { id: 'mc_p7', type: 'ball',     x: 11520, y: GROUND_Y, label: 'М’ячик із зоо-відділу!' },
+    { id: 'mc_p8', type: 'stargift', x: 12000 + 580, y: 650, label: 'Сюрприз на 2-му поверсі складу' },
+    { id: 'mc_p9', type: 'bell',     x: 14920, y: 920,      label: 'Дзвіночок Каси!' }
+  ];
 
   window.MEGA_MERCADONA_DATA = {
     WORLD_W: MERC_W,
@@ -381,6 +404,7 @@
     SECRETS,
     STATIONS,
     DOORS,
+    INTERACT_PROPS,
     getBiomeAt,
     renderMegaMercadonaWorld
   };

@@ -231,6 +231,62 @@
       ]
     },
 
+    mega_school: (function () {
+      const m = window.MEGA_SCHOOL_DATA;
+      if (!m) return null;
+      return {
+        id: 'mega_school', name: 'Мега-Школа Colegio Abecé', shortName: 'Мега-Школа',
+        isMegaPark: true, megaDataKey: 'MEGA_SCHOOL_DATA', worldW: m.WORLD_W,
+        unlockedByDefault: true, unlockReq: null, mapNode: { x: 24, y: 26 },
+        bgSrc: 'assets/characters/pixar/school_z1_yard.jpg',
+        groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
+        hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
+        secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
+      };
+    })(),
+
+    mega_chachi: (function () {
+      const m = window.MEGA_CHACHI_DATA;
+      if (!m) return null;
+      return {
+        id: 'mega_chachi', name: 'Мега-Чачі Пірулі', shortName: 'Чачі Пірулі',
+        isMegaPark: true, megaDataKey: 'MEGA_CHACHI_DATA', worldW: m.WORLD_W,
+        unlockedByDefault: true, unlockReq: null, mapNode: { x: 46, y: 38 },
+        bgSrc: 'assets/characters/pixar/chachi_z1_ballpit.jpg',
+        groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
+        hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
+        secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
+      };
+    })(),
+
+    mega_beach: (function () {
+      const m = window.MEGA_BEACH_DATA;
+      if (!m) return null;
+      return {
+        id: 'mega_beach', name: 'Мега-Пляж Гандії та Яхти', shortName: 'Мега-Пляж',
+        isMegaPark: true, megaDataKey: 'MEGA_BEACH_DATA', worldW: m.WORLD_W,
+        unlockedByDefault: true, unlockReq: null, mapNode: { x: 56, y: 76 },
+        bgSrc: 'assets/characters/pixar/spirit_room3_beach.jpg',
+        groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
+        hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
+        secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
+      };
+    })(),
+
+    mega_valencia: (function () {
+      const m = window.MEGA_VALENCIA_DATA;
+      if (!m) return null;
+      return {
+        id: 'mega_valencia', name: 'Мега-ТЦ Ла Віталь та Валенсія', shortName: 'Валенсія',
+        isMegaPark: true, megaDataKey: 'MEGA_VALENCIA_DATA', worldW: m.WORLD_W,
+        unlockedByDefault: true, unlockReq: null, mapNode: { x: 78, y: 28 },
+        bgSrc: 'assets/locations/loc_vital_atrium.jpg',
+        groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
+        hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
+        secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
+      };
+    })(),
+
     mercadona: (function () {
       const mm = window.MEGA_MERCADONA_DATA;
       if (mm) {
@@ -253,7 +309,8 @@
           npcs: mm.MOVING_NPCS,
           secrets: mm.SECRETS,
           stations: mm.STATIONS,
-          doors: mm.DOORS
+          doors: mm.DOORS,
+          interactProps: mm.INTERACT_PROPS
         };
       }
       return null;
@@ -280,7 +337,8 @@
           npcs: mp.MOVING_NPCS,
           secrets: mp.SECRETS,
           stations: mp.STATIONS,
-          doors: mp.DOORS
+          doors: mp.DOORS,
+          interactProps: mp.INTERACT_PROPS
         };
       }
       return {
@@ -412,22 +470,41 @@
 
   // 4. ГРАФ ДОРІЖОК НА КАРТІ ГАНДІЇ
   window.SPIRIT_MAP_EDGES = [
-    ['villa', 'academy'],
+    ['villa', 'mega_school'],
     ['villa', 'mercadona'],
     ['villa', 'beach'],
-    ['mercadona', 'academy'],
+    ['mega_school', 'academy'],
+    ['mega_school', 'mercadona'],
+    ['mega_school', 'mega_chachi'],
+    ['mercadona', 'mega_chachi'],
     ['mercadona', 'beach'],
-    ['mercadona', 'petpark'],
+    ['mercadona', 'mega_beach'],
+    ['mega_chachi', 'academy'],
+    ['mega_chachi', 'hotel'],
+    ['mega_chachi', 'mega_beach'],
+    ['mega_chachi', 'petpark'],
     ['academy', 'hotel'],
-    ['beach', 'hotel'],
-    ['beach', 'petpark'],
-    ['hotel', 'petpark'],
-    ['hotel', 'boutique'],
+    ['hotel', 'mega_valencia'],
+    ['mega_valencia', 'boutique'],
+    ['mega_valencia', 'petpark'],
+    ['beach', 'mega_beach'],
+    ['mega_beach', 'petpark'],
     ['petpark', 'boutique']
   ];
 
   // 5. СЮЖЕТНІ ТА ЩОДЕННІ КВЕСТИ
   const STORY_QUESTS = [
+    { id: 'q_mschool_1', room: 'mega_school', title: 'Мега-Школа: Англійська загадка Софії у дворі Colegio Abecé', coins: 40, xp: 50 },
+    { id: 'q_mschool_2', room: 'mega_school', title: 'Мега-Школа: Задача Вчителя Матео на 2-му поверсі Бібліотеки', coins: 45, xp: 60 },
+    { id: 'q_mschool_3', room: 'mega_school', title: 'Мега-Школа: Загадка Космосу Лукаса в Лабораторії', coins: 50, xp: 65 },
+    { id: 'q_mschool_4', room: 'mega_school', title: 'Мега-Школа: Музична загадка Хлої на Театральній Сцені', coins: 75, xp: 90 },
+    { id: 'q_mchachi_1', room: 'mega_chachi', title: 'Чачі Пірулі: Веселкова англійська Ніколь біля басейну кульок', coins: 40, xp: 50 },
+    { id: 'q_mchachi_2', room: 'mega_chachi', title: 'Чачі Пірулі: Загадка Лео на 2-му поверсі Форту', coins: 50, xp: 60 },
+    { id: 'q_mchachi_3', room: 'mega_chachi', title: 'Чачі Пірулі: Святкова загадка Ніко біля гірок', coins: 75, xp: 90 },
+    { id: 'q_mbeach_1', room: 'mega_beach', title: 'Мега-Пляж: Морська англійська Лукаса біля Маяка', coins: 45, xp: 55 },
+    { id: 'q_mbeach_2', room: 'mega_beach', title: 'Мега-Пляж: Іспанська загадка Капітана Пепе на Причалі Яхт', coins: 80, xp: 95 },
+    { id: 'q_mval_1', room: 'mega_valencia', title: 'Валенсія / Ла Віталь: Англійська загадка Хлої в Атріумі', coins: 50, xp: 65 },
+    { id: 'q_mval_2', room: 'mega_valencia', title: 'Валенсія / Ла Віталь: Загадка Ніко біля Басейну на Даху', coins: 60, xp: 75 },
     { id: 'q_merc_en_1', room: 'mercadona', title: 'Меркадона (EN): Вивчи слово Shopping Cart у Консультанта Лео', coins: 35, xp: 45 },
     { id: 'q_merc_en_2', room: 'mercadona', title: 'Меркадона (EN): Відгадай слово Strawberry у Фруктовому відділі', coins: 40, xp: 50 },
     { id: 'q_merc_en_3', room: 'mercadona', title: 'Меркадона (EN): Bread and Cake у Пекаря Пепе', coins: 40, xp: 55 },

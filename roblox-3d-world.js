@@ -7,8 +7,8 @@
 // ============================================================================
 
 (function () {
-  const SAVE_KEY = 'danika_spirit_world_v7';
-  const ASSET_VER = '20261123_2';
+  const SAVE_KEY = 'danika_spirit_world_v8';
+  const ASSET_VER = '20261206_1';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -69,7 +69,11 @@
       this.nearDoor = null;
       this.nearHazard = null;
       this.nearLever = null;
+      this.nearProp = null;
+      this.activeProps = [];
       this.hurtCooldown = 0;
+      this.dustTimer = 0;
+      this.roomFade = { alpha: 0, phase: 'idle', title: '', onMid: null };
 
       this.atlasMode = false;
       this.atlasWalk = null;
@@ -98,7 +102,7 @@
         coins: 40,
         xp: 0,
         level: 1,
-        unlockedRooms: ['mercadona', 'petpark', 'villa', 'academy', 'beach'],
+        unlockedRooms: ['mega_school', 'mega_chachi', 'mega_beach', 'mega_valencia', 'mercadona', 'petpark', 'villa', 'academy', 'beach'],
         unlockedOutfits: ['gandia_polo'],
         unlockedBrunoSkins: ['custom_bruno'],
         completedQuests: [],
@@ -111,7 +115,7 @@
         rescuedPets: [],
         activeOutfit: 'gandia_polo',
         activeBrunoSkin: 'custom_bruno',
-        lastRoom: 'mercadona'
+        lastRoom: 'mega_school'
       };
       try {
         const raw = localStorage.getItem(SAVE_KEY);
@@ -374,7 +378,7 @@
 
           <div class="sp-hud-row">
             <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleAtlasMap()">
-              ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">5</span>/7)</span>
+              ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">9</span>/11)</span>
             </button>
             <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openQuestLog()">
               ${this.icon('scroll', 15)}<span>Завдання (<span id="sp-quests-count">0</span>)</span>
@@ -407,6 +411,9 @@
         </div>
 
         <div class="sp-context-stack">
+          <button id="sp-prop-btn" class="sp-ctx-pill" onclick="window.roblox3D.interactWithProp()">
+            ${this.icon('sparkle', 16)}<span id="sp-prop-label">Погратися з предметом</span>
+          </button>
           <button id="sp-lever-btn" class="sp-ctx-pill door" onclick="window.roblox3D.pullNearLever()">
             ${this.icon('key', 16)}<span id="sp-lever-label">Потягнути важіль</span>
           </button>
@@ -617,25 +624,89 @@
     // ПЕРЕМИКАННЯ ЛОКАЦІЙ, ЖИВІ NPC-ДІАЛОГИ ТА РЕАЛЬНІ ДВЕРІ З КЛЮЧАМИ
     // ------------------------------------------------------------------------
     switchRoom(roomKey, spawnX, spawnY, silent = false) {
-      const cfg = this.locations[roomKey] || this.locations.petpark || this.locations.villa;
-      this.currentRoom = cfg.id;
-      this.WORLD_W = cfg.worldW || 2400;
-      this.closeDialog();
-      this.player.x = spawnX || (cfg.isMegaPark ? 320 : 900);
-      this.player.y = spawnY || cfg.groundY;
-      this.player.vx = 0; this.player.vy = 0;
-      this.player.stairClimb = null; this.player.navTarget = null;
-      this.bruno.x = Math.max(120, this.player.x - 125); this.bruno.y = this.player.y;
-      this.companionPets.forEach((p, i) => { p.x = Math.max(100, this.player.x - 205 - i * 85); p.y = this.player.y; });
+      const cfg = this.locations[roomKey] || this.locations.mega_school || this.locations.petpark || this.locations.villa;
+      const applyRoom = () => {
+        this.currentRoom = cfg.id;
+        this.WORLD_W = cfg.worldW || 2400;
+        this.closeDialog();
+        this.player.x = spawnX || (cfg.isMegaPark ? 320 : 900);
+        this.player.y = spawnY || cfg.groundY;
+        this.player.vx = 0; this.player.vy = 0;
+        this.player.stairClimb = null; this.player.navTarget = null;
+        this.bruno.x = Math.max(120, this.player.x - 125); this.bruno.y = this.player.y;
+        this.companionPets.forEach((p, i) => { p.x = Math.max(100, this.player.x - 205 - i * 85); p.y = this.player.y; });
 
-      const titleEl = document.getElementById('sp-room-title');
-      if (titleEl) titleEl.textContent = cfg.name;
-      this.seedCoins(cfg);
-      this.updateQuestBanner();
-      this.saveProgress();
-      if (!silent) {
-        if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
-        this.showToast(`Локація: ${cfg.name}`);
+        // Ініціалізуємо живі інтерактивні предмети цієї локації
+        this.activeProps = (cfg.interactProps || []).map(p => Object.assign({
+          vx: 0, vy: 0, animTimer: 0, rollAngle: 0, floatUp: 0, popped: false, rewarded: false, baseY: p.y
+        }, p));
+        this.nearProp = null;
+
+        const titleEl = document.getElementById('sp-room-title');
+        if (titleEl) titleEl.textContent = cfg.name;
+        this.seedCoins(cfg);
+        this.updateQuestBanner();
+        this.saveProgress();
+      };
+
+      if (silent || !this.isInitialized) {
+        applyRoom();
+        return;
+      }
+
+      // Плавний кінематографічний перехід між локаціями (затемнення -> зміна -> проявлення!)
+      if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
+      this.roomFade = { alpha: 0, phase: 'out', title: cfg.name, onMid: applyRoom };
+    }
+
+    interactWithProp(propObj) {
+      const pr = propObj || this.nearProp;
+      if (!pr || pr.popped) return;
+      this.player.actionTimer = 0.55;
+      pr.animTimer = 1.4;
+
+      if (pr.type === 'ball') {
+        const dir = this.player.x <= pr.x ? 1 : -1;
+        pr.vx = dir * 560;
+        pr.vy = -460;
+        this.bruno.barkBubbleTimer = 2.0;
+        this.bruno.barkText = 'Гав! Ловлю м’ячик!';
+        if (!pr.rewarded) { pr.rewarded = true; this.awardCoins(10); this.awardXP(10); }
+        this.spawnSparkleBurst(pr.x, pr.y - 40, '#38bdf8', 14);
+        this.addFloatingText(pr.x, pr.y - 80, 'Гол! +10 монет', '#7dd3fc');
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      } else if (pr.type === 'bell') {
+        if (!pr.rewarded) { pr.rewarded = true; this.awardCoins(10); this.awardXP(10); }
+        this.spawnSparkleBurst(pr.x, pr.y - 50, '#fde047', 20);
+        this.addFloatingText(pr.x, pr.y - 100, 'Дзінь-дзінь! +10 монет', '#fef08a');
+        if (window.soundFX && window.soundFX.playSparkle) window.soundFX.playSparkle();
+      } else if (pr.type === 'balloons') {
+        pr.popped = true;
+        this.awardCoins(15); this.awardXP(15);
+        this.spawnSparkleBurst(pr.x, pr.y - 60, '#f472b6', 30);
+        this.addFloatingText(pr.x, pr.y - 110, 'Бах! Святкові кульки! +15 монет', '#f9a8d4');
+        if (window.confetti) window.confetti({ particleCount: 40, spread: 60 });
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      } else if (pr.type === 'stargift') {
+        pr.popped = true;
+        this.awardCoins(20); this.awardXP(20);
+        this.spawnCoinFountain(pr.x, pr.y - 60, 5);
+        this.spawnSparkleBurst(pr.x, pr.y - 60, '#fde047', 30);
+        this.addFloatingText(pr.x, pr.y - 115, 'Зірковий Сюрприз! +20 монет', '#fde047');
+        if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
+      } else if (pr.type === 'vending') {
+        const prizes = ['Наклейка Єдинорога!', 'Міні-іграшка Бруно!', 'Зоряний брелок!', 'Чарівна цукерка!'];
+        const prize = prizes[Math.floor(Math.random() * prizes.length)];
+        if (!pr.rewarded) { pr.rewarded = true; this.awardCoins(15); this.awardXP(15); this.spawnCoinFountain(pr.x, pr.y - 80, 4); }
+        this.spawnSparkleBurst(pr.x, pr.y - 90, '#c084fc', 24);
+        this.addFloatingText(pr.x, pr.y - 150, `Приз: ${prize}`, '#e9d5ff');
+        this.showToast(`Автомат видав сюрприз: ${prize}`);
+        if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
+      } else if (pr.type === 'fountain') {
+        if (!pr.rewarded) { pr.rewarded = true; this.awardCoins(10); this.awardXP(15); }
+        this.spawnSparkleBurst(pr.x, pr.y - 95, '#38bdf8', 32);
+        this.addFloatingText(pr.x, pr.y - 140, 'Бризки свіжості! +15 XP', '#7dd3fc');
+        if (window.soundFX && window.soundFX.playSparkle) window.soundFX.playSparkle();
       }
     }
 
@@ -1099,6 +1170,7 @@
       if (this.atlasMode) return;
       if (this.nearLever) { this.pullNearLever(); return; }
       if (this.nearHazard) { this.cleanNearHazard(); return; }
+      if (this.nearProp) { this.interactWithProp(); return; }
       if (this.nearNpc) { this.talkToNearNpc(); return; }
       if (this.nearDoor) { this.useNearDoor(); return; }
       if (this.nearSecret) { this.collectNearSecret(); return; }
@@ -1137,6 +1209,23 @@
     }
 
     update(dt) {
+      // Плавний кінематографічний перехід (затемнення/проявлення) між локаціями
+      if (this.roomFade && this.roomFade.phase !== 'idle') {
+        if (this.roomFade.phase === 'out') {
+          this.roomFade.alpha = Math.min(1, this.roomFade.alpha + dt * 3.8);
+          if (this.roomFade.alpha >= 1) {
+            const cb = this.roomFade.onMid;
+            this.roomFade.onMid = null;
+            if (cb) cb();
+            this.roomFade.phase = 'in';
+          }
+          return;
+        } else if (this.roomFade.phase === 'in') {
+          this.roomFade.alpha = Math.max(0, this.roomFade.alpha - dt * 3.2);
+          if (this.roomFade.alpha <= 0) this.roomFade.phase = 'idle';
+        }
+      }
+
       if (this.atlasMode) {
         if (this.atlasWalk) {
           const aw = this.atlasWalk;
@@ -1324,6 +1413,49 @@
         if (tEl) tEl.textContent = `${b.name} (${pct}%)`;
       }
 
+      // Фізика живих інтерактивних предметів (м'ячики котяться і стрибають, дзвоники гойдаються!)
+      let nearP = null;
+      (this.activeProps || []).forEach(pr => {
+        if (pr.popped) return;
+        if (pr.animTimer > 0) pr.animTimer = Math.max(0, pr.animTimer - dt);
+        if (pr.type === 'ball') {
+          if (Math.abs(pr.vx) > 5 || pr.y < pr.baseY) {
+            pr.vy += 1550 * dt;
+            pr.x = Math.max(100, Math.min(this.WORLD_W - 100, pr.x + pr.vx * dt));
+            pr.y += pr.vy * dt;
+            pr.rollAngle = (pr.rollAngle || 0) + pr.vx * dt * 0.025;
+            if (pr.y >= pr.baseY) {
+              pr.y = pr.baseY;
+              pr.vy = -pr.vy * 0.52;
+              pr.vx *= 0.82;
+              if (Math.abs(pr.vy) < 40) pr.vy = 0;
+              if (Math.abs(pr.vx) < 12) pr.vx = 0;
+            }
+          }
+        }
+        if (Math.hypot(pr.x - this.player.x, pr.y - this.player.y) < 155) {
+          nearP = pr;
+        }
+      });
+      this.nearProp = nearP;
+
+      // Пухнастий пил з-під ніжок при ходьбі Даніки
+      if ((Math.abs(this.player.vx) > 40 || this.player.stairClimb) && this.player.onGround) {
+        this.dustTimer += dt;
+        if (this.dustTimer >= 0.22) {
+          this.dustTimer = 0;
+          this.particles.push({
+            x: this.player.x - this.player.facing * 18,
+            y: this.player.y - 8,
+            vx: -this.player.facing * (35 + Math.random() * 40),
+            vy: -45 - Math.random() * 35,
+            size: 5 + Math.random() * 4,
+            color: 'rgba(255, 251, 235, 0.72)',
+            life: 0.42
+          });
+        }
+      }
+
       // Пошук найближчого NPC, Дверей, Схованки (НЕВИДИМІ не показують кнопку — активуються тільки кліком!), Станції
       this.nearNpc = (cfg.npcs || []).find(n => Math.hypot(n.x - this.player.x, n.y - this.player.y) < 190) || null;
       this.nearDoor = (cfg.doors || []).find(d => Math.hypot(d.x - this.player.x, d.y - this.player.y) < 185) || null;
@@ -1336,6 +1468,7 @@
         el.style.display = (show && !this.player.stairClimb) ? 'flex' : 'none';
         if (show && labelId && txt) document.getElementById(labelId).textContent = txt;
       };
+      setCtx('sp-prop-btn', Boolean(this.nearProp), 'sp-prop-label', this.nearProp ? this.nearProp.label : '');
       setCtx('sp-lever-btn', Boolean(this.nearLever), 'sp-lever-label', this.nearLever ? this.nearLever.label : '');
       setCtx('sp-hazard-btn', Boolean(this.nearHazard), 'sp-hazard-label', this.nearHazard ? this.nearHazard.label : '');
       setCtx('sp-npc-btn', Boolean(this.nearNpc), 'sp-npc-label', this.nearNpc ? `Поговорити: ${this.nearNpc.name}` : '');
@@ -1377,11 +1510,15 @@
       const cfg = this.locations[this.currentRoom];
       const megaMod = cfg && (cfg.megaDataKey ? window[cfg.megaDataKey] : (cfg.isMegaPark ? window.MEGA_PARK_DATA : null));
       if (cfg && cfg.isMegaPark && megaMod) {
-        if (megaMod.renderMegaMercadonaWorld) megaMod.renderMegaMercadonaWorld(ctx, this.camera.x, viewW, WORLD_H, this.progress);
-        else if (megaMod.renderMegaParkWorld) megaMod.renderMegaParkWorld(ctx, this.camera.x, viewW, WORLD_H, this.progress);
+        if (megaMod.renderWorld) megaMod.renderWorld(ctx, this.camera.x, viewW, WORLD_H, this.progress, this.activeProps);
+        else if (megaMod.renderMegaMercadonaWorld) megaMod.renderMegaMercadonaWorld(ctx, this.camera.x, viewW, WORLD_H, this.progress, this.activeProps);
+        else if (megaMod.renderMegaParkWorld) megaMod.renderMegaParkWorld(ctx, this.camera.x, viewW, WORLD_H, this.progress, this.activeProps);
       } else {
         const bg = this.bgImages[this.currentRoom];
         if (bg) ctx.drawImage(bg, 0, 0, this.WORLD_W, WORLD_H);
+        if (window.SPIRIT_WORLD_PROPS && this.activeProps.length) {
+          window.SPIRIT_WORLD_PROPS.renderInteractiveProps(ctx, this.activeProps, this.camera.x, viewW);
+        }
       }
       this.renderWorldDoorsAndHints(ctx, cfg);
       this.renderWorldNpcs(ctx, cfg);
@@ -1394,18 +1531,32 @@
       this.renderDanikaAnimated(ctx);
       this.renderParticlesAndTexts(ctx);
       ctx.restore();
+
+      // Плавна шторка кінематографічного переходу між кімнатами/локаціями!
+      if (this.roomFade && this.roomFade.alpha > 0.01) {
+        ctx.save();
+        ctx.fillStyle = `rgba(11, 18, 32, ${this.roomFade.alpha.toFixed(3)})`;
+        ctx.fillRect(0, 0, sw, sh);
+        if (this.roomFade.title) {
+          ctx.globalAlpha = this.roomFade.alpha;
+          ctx.font = '800 32px "Nunito", sans-serif';
+          ctx.fillStyle = '#f8fafc';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(this.roomFade.title, sw * 0.5, sh * 0.5);
+        }
+        ctx.restore();
+      }
     }
 
     renderWorldNpcs(ctx, cfg) {
       const t = performance.now() * 0.003;
       (cfg.npcs || []).forEach(npc => {
         const sp = this.npcSprites[npc.sprite];
-        const walking = npc._walkPhase && npc._walkPhase > 0;
-        const bobY = walking ? Math.abs(Math.sin(npc._walkPhase)) * 12 : Math.sin(t + npc.x * 0.01) * 3;
-        const tilt = walking ? Math.sin(npc._walkPhase) * 0.045 : 0;
+        const walking = Boolean(npc._walkPhase && npc._walkPhase > 0);
         const nearPlayer = Math.hypot(npc.x - this.player.x, npc.y - this.player.y) < 220;
         const face = nearPlayer ? (this.player.x >= npc.x ? 1 : -1) : (npc.facing || 1);
-        this.drawCharacterSprite(ctx, sp, npc.x, npc.y - bobY, 200, 265, face, tilt, npc.name);
+        this.drawArticulatedCharacter(ctx, sp, npc.x, npc.y, 200, 265, face, walking, npc._walkPhase || t, npc.name);
 
         // Векторний ромб завдання над головою NPC (без емоджі!)
         const done = this.progress.completedQuests.includes(npc.questId);
@@ -1555,13 +1706,92 @@
 
     renderDanikaAnimated(ctx) {
       const p = this.player, isMoving = Math.abs(p.vx) > 20 || Boolean(p.stairClimb);
-      let sprite = null, bobY = 0, tilt = 0;
-      if (!p.onGround) sprite = this.sprites['danika_jump'] || this.danikaWalkFrames[3];
-      else if (p.actionTimer > 0) sprite = this.sprites['danika_action'] || this.sprites['outfit_' + p.outfitId];
-      else if (isMoving && p.outfitId === 'gandia_polo' && this.danikaWalkFrames.length >= 8) { sprite = this.danikaWalkFrames[Math.floor(p.walkTimer) % 8]; bobY = Math.abs(Math.sin(p.walkTimer * Math.PI * 0.25)) * 5; }
-      else if (isMoving) { sprite = this.sprites['outfit_' + p.outfitId] || this.danikaWalkFrames[Math.floor(p.walkTimer) % 8]; bobY = Math.abs(Math.sin(p.walkTimer * 0.85)) * 12; tilt = Math.sin(p.walkTimer * 0.85) * 0.04; }
-      else sprite = this.sprites['outfit_' + p.outfitId] || this.danikaWalkFrames[1];
-      this.drawCharacterSprite(ctx, sprite, p.x, p.y - bobY, 196, 260, p.facing, tilt, 'Даніка');
+      const t = performance.now() * 0.0035;
+
+      // 1) Якщо Даніка у базовому образі Поло і біжить — використовуємо 8-кадровий боковий цикл!
+      if (p.onGround && p.actionTimer <= 0 && isMoving && p.outfitId === 'gandia_polo' && this.danikaWalkFrames.length >= 8) {
+        const sprite = this.danikaWalkFrames[Math.floor(p.walkTimer) % 8];
+        const bobY = Math.abs(Math.sin(p.walkTimer * Math.PI * 0.25)) * 5;
+        this.drawCharacterSprite(ctx, sprite, p.x, p.y - bobY, 196, 260, p.facing, 0, 'Даніка');
+        return;
+      }
+
+      // 2) Для ВСІХ ІНШИХ 55 ПЕРЕВДЯГНЕНИХ ОБРАЗІВ ДАНІКИ — справжня 3-частинна скелетна анімація кроків (рухомі ліва і права ніжки + нахил корпусу + дихання)!
+      let sprite = this.sprites['outfit_' + p.outfitId] || this.danikaWalkFrames[1];
+      if (!p.onGround && p.outfitId === 'gandia_polo') sprite = this.sprites['danika_jump'] || sprite;
+      else if (p.actionTimer > 0 && p.outfitId === 'gandia_polo') sprite = this.sprites['danika_action'] || sprite;
+
+      this.drawArticulatedCharacter(ctx, sprite, p.x, p.y, 196, 260, p.facing, isMoving || !p.onGround, isMoving ? p.walkTimer * 0.85 : t, 'Даніка', !p.onGround);
+    }
+
+    // Справжня жива анімація ходьби для будь-якого перевдягненого аватара Даніки та кожного NPC:
+    // автоматично розділяє спрайт на верхній корпус і 2 окремі ніжки, які реально крокують у протифазі!
+    drawArticulatedCharacter(ctx, sprite, x, y, maxW, maxH, facing, isWalking, phase, nameTag, inAir = false) {
+      ctx.save();
+      ctx.beginPath();
+      const shadowScale = inAir ? 0.72 : (isWalking ? 0.92 + 0.08 * Math.cos(phase * 2) : 1);
+      ctx.ellipse(x, y - 4, maxW * 0.28 * shadowScale, 10 * shadowScale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(11, 18, 32, 0.32)';
+      ctx.fill();
+
+      if (sprite && sprite.width > 10 && sprite.height > 10) {
+        const aspect = sprite.width / sprite.height;
+        let dw = maxW, dh = maxW / aspect;
+        if (dh > maxH) { dh = maxH; dw = dh * aspect; }
+
+        const splitFrac = 0.65; // Лінія стегон/ніжок
+        const srcSplitY = Math.round(sprite.height * splitFrac);
+        const srcLegH = sprite.height - srcSplitY;
+        const srcHalfW = Math.round(sprite.width * 0.5);
+
+        const dstSplitY = dh * splitFrac;
+        const dstLegH = dh - dstSplitY;
+        const dstHalfW = dw * 0.5;
+
+        const stride = isWalking ? Math.sin(phase) : 0;
+        const strideCos = isWalking ? Math.cos(phase) : 0;
+        const legSwing = inAir ? 0.32 : (stride * 0.38);
+        const bodyBob = inAir ? 14 : (isWalking ? Math.abs(stride) * 11 : Math.sin(phase) * 2.5);
+        const bodyLean = isWalking ? (0.045 + strideCos * 0.03) : 0;
+        const breatheScaleY = isWalking ? (1 + Math.abs(stride) * 0.025) : (1 + Math.sin(phase) * 0.012);
+
+        ctx.translate(x, y - bodyBob);
+        ctx.scale(facing, 1);
+
+        // 1) Задня (ліва) ніжка — обертається від стегна
+        ctx.save();
+        ctx.translate(-dstHalfW * 0.14, -dstLegH);
+        ctx.rotate(-legSwing);
+        const backLift = isWalking ? Math.max(0, -strideCos) * 9 : 0;
+        ctx.drawImage(sprite, 0, srcSplitY, srcHalfW, srcLegH, -dstHalfW * 0.86, -backLift, dstHalfW, dstLegH);
+        ctx.restore();
+
+        // 2) Передня (права) ніжка — крокує в протифазі!
+        ctx.save();
+        ctx.translate(dstHalfW * 0.14, -dstLegH);
+        ctx.rotate(legSwing);
+        const frontLift = isWalking ? Math.max(0, strideCos) * 9 : 0;
+        ctx.drawImage(sprite, srcHalfW, srcSplitY, sprite.width - srcHalfW, srcLegH, -dstHalfW * 0.14, -frontLift, dstHalfW, dstLegH);
+        ctx.restore();
+
+        // 3) Верхній корпус і голова з легким нахилом вперед та диханням
+        ctx.save();
+        ctx.translate(0, -dstLegH + 3);
+        ctx.rotate(bodyLean);
+        ctx.scale(1, breatheScaleY);
+        ctx.drawImage(sprite, 0, 0, sprite.width, srcSplitY + 4, -dw * 0.5, -dstSplitY, dw, dstSplitY + 4);
+        ctx.restore();
+      }
+      ctx.restore();
+
+      if (nameTag) {
+        ctx.save(); ctx.font = '800 17px "Nunito", sans-serif';
+        const tw = ctx.measureText(nameTag).width + 18;
+        ctx.fillStyle = 'rgba(11, 18, 32, 0.58)';
+        ctx.beginPath(); ctx.roundRect(x - tw / 2, y + 6, tw, 24, 9); ctx.fill();
+        ctx.fillStyle = '#f8fafc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(nameTag, x, y + 18); ctx.restore();
+      }
     }
 
     drawCharacterSprite(ctx, sprite, x, y, maxW, maxH, facing, rotAngle, nameTag) {
@@ -1636,6 +1866,12 @@
           const wx = (px - offsetX) / scale + camX, wy = (py - offsetY) / scale + camY;
           const cfg = this.locations[this.currentRoom];
 
+          // Клік по інтерактивному предмету (м'яч, дзвоник, кульки, автомат, фонтан, сюрприз)!
+          for (const pr of (this.activeProps || [])) {
+            if (!pr.popped && Math.hypot(wx - pr.x, wy - (pr.y - 55)) < 110) {
+              this.interactWithProp(pr); return;
+            }
+          }
           // Клік по схованці або 100% невидимому прихованому предмету!
           for (const sec of (cfg.secrets || [])) {
             if (!this.progress.foundSecrets[sec.id] && Math.hypot(wx - sec.x, wy - sec.y) < (sec.invisible ? 155 : 120)) {
