@@ -7,8 +7,8 @@
 // ============================================================================
 
 (function () {
-  const SAVE_KEY = 'danika_spirit_world_v8';
-  const ASSET_VER = '20261206_1';
+  const SAVE_KEY = 'danika_spirit_world_v9';
+  const ASSET_VER = '20261206_2';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -70,6 +70,7 @@
       this.nearHazard = null;
       this.nearLever = null;
       this.nearProp = null;
+      this.nearPuzzle = null;
       this.activeProps = [];
       this.hurtCooldown = 0;
       this.dustTimer = 0;
@@ -267,6 +268,10 @@
           .sp-ctx-pill.secret { border-color: rgba(244, 114, 182, 0.85); color: #fce7f3; }
           .sp-ctx-pill.door { border-color: rgba(74, 222, 128, 0.8); color: #dcfce7; }
           .sp-ctx-pill.npc { border-color: rgba(192, 132, 252, 0.85); color: #f3e8ff; }
+          .sp-ctx-pill.puzzle {
+            background: linear-gradient(135deg, rgba(180, 83, 9, 0.88), rgba(217, 119, 6, 0.72));
+            border-color: rgba(253, 224, 71, 0.9); color: #fef9c3;
+          }
 
           /* Сюжетне діалогове вікно NPC внизу екрана */
           #sp-dialog-box {
@@ -374,11 +379,17 @@
             <div class="sp-glass-pill">${this.icon('trophy', 15)}<span>Рів. <b id="sp-lvl-val">1</b></span></div>
             <div class="sp-glass-pill">${this.icon('coin', 15)}<b id="sp-coins-val">40</b></div>
             <div class="sp-glass-pill">${this.icon('star', 15)}<span><b id="sp-xp-val">0</b> XP</span></div>
+            <button class="sp-glass-pill sp-glass-btn" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Зібрані фрагменти Великої Карти Скарбів">
+              ${this.icon('key', 15)}<span>Карта: <b id="sp-shards-val">0/16</b></span>
+            </button>
           </div>
 
           <div class="sp-hud-row">
             <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleAtlasMap()">
               ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">9</span>/11)</span>
+            </button>
+            <button class="sp-glass-pill sp-glass-btn" style="border-color:rgba(250,204,21,0.58); background:linear-gradient(135deg, rgba(202,138,4,0.42), rgba(217,119,6,0.22));" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')">
+              ${this.icon('trophy', 15)}<span>Подарунки</span>
             </button>
             <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openQuestLog()">
               ${this.icon('scroll', 15)}<span>Завдання (<span id="sp-quests-count">0</span>)</span>
@@ -411,6 +422,9 @@
         </div>
 
         <div class="sp-context-stack">
+          <button id="sp-puzzle-btn" class="sp-ctx-pill puzzle" onclick="window.roblox3D.openNearPuzzle()">
+            ${this.icon('key', 16)}<span id="sp-puzzle-label">Розгадати головоломку</span>
+          </button>
           <button id="sp-prop-btn" class="sp-ctx-pill" onclick="window.roblox3D.interactWithProp()">
             ${this.icon('sparkle', 16)}<span id="sp-prop-label">Погратися з предметом</span>
           </button>
@@ -996,14 +1010,56 @@
       this.player.vx = 0; this.player.vy = 0; this.player.onGround = true;
     }
 
+    getRoomPuzzles(roomId) {
+      const id = roomId || this.currentRoom;
+      return (window.SPIRIT_LEVEL_PUZZLES && window.SPIRIT_LEVEL_PUZZLES[id]) || [];
+    }
+
+    getSolvedRoomPuzzlesCount(roomId) {
+      const list = this.getRoomPuzzles(roomId);
+      if (!list.length || !window.SPIRIT_REWARDS) return 0;
+      return list.filter(pz => window.SPIRIT_REWARDS.hasShard(pz.shardId)).length;
+    }
+
+    openNearPuzzle(customPz) {
+      const pz = customPz || this.nearPuzzle;
+      if (!pz) return;
+      if (window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)) {
+        this.showToast('Цю головоломку вже розв’язано — фрагмент Карти у тебе!');
+        return;
+      }
+      if (!window.SPIRIT_PUZZLES || !window.SPIRIT_PUZZLES.open) {
+        this.showToast('Модуль головоломок завантажується...');
+        return;
+      }
+      this.player.actionTimer = 0.5;
+      window.SPIRIT_PUZZLES.open(pz, () => {
+        if (window.SPIRIT_REWARDS) window.SPIRIT_REWARDS.addShard(pz.shardId);
+        this.awardCoins(40);
+        this.awardXP(45);
+        this.spawnCoinFountain(pz.x, pz.y - 90, 7);
+        this.spawnSparkleBurst(pz.x, pz.y - 95, '#fde047', 34);
+        this.addFloatingText(pz.x, pz.y - 150, 'Фрагмент Карти Скарбів! (+40 монет)', '#fde047');
+        const allPuzzles = this.getRoomPuzzles(this.currentRoom);
+        const solvedCnt = this.getSolvedRoomPuzzlesCount(this.currentRoom);
+        if (allPuzzles.length > 0 && solvedCnt >= allPuzzles.length) {
+          this.showToast('Усі 4 фрагменти Карти рівня зібрано! Тепер відкривай Золоте Сховище в кінці локації!');
+        } else {
+          this.showToast(`Здобуто Фрагмент Карти (${solvedCnt}/${allPuzzles.length})! Шукай наступну головоломку!`);
+        }
+        this.updateQuestBanner();
+        this.syncHUD();
+      });
+    }
+
     triggerNearestStation() {
       const st = this.nearestStation;
       if (!st) return;
       this.player.actionTimer = 0.65;
       if (st.action === 'wardrobe') { this.openWardrobeModal(); return; }
       if (st.chestId) {
-        if (st.questId) this.completeQuest(st.questId);
-        this.openTreasureChest(st.chestId, st.x, st.y, st.bonus || 40);
+        const opened = this.openTreasureChest(st.chestId, st.x, st.y, st.bonus || 40);
+        if (opened && st.questId) this.completeQuest(st.questId);
         return;
       }
       if (st.customPuzzle) {
@@ -1040,13 +1096,43 @@
     }
 
     openTreasureChest(chestId, x, y, bonus) {
-      if (this.progress.openedChests[chestId]) { this.showToast('Цю скриню вже відкрито!'); return; }
+      if (this.progress.openedChests[chestId]) { this.showToast('Цю скриню вже відкрито!'); return false; }
+
+      // Якщо це Мега-Локація із 4 навчальними головоломками — Сховище Рівня замкнене, доки всі 4 не розв'язані!
+      const roomPuzzles = this.getRoomPuzzles(this.currentRoom);
+      if (roomPuzzles.length > 0 && window.SPIRIT_REWARDS) {
+        const solved = this.getSolvedRoomPuzzlesCount(this.currentRoom);
+        if (solved < roomPuzzles.length) {
+          this.spawnSparkleBurst(x, y - 70, '#f472b6', 16);
+          this.addFloatingText(x, y - 140, `Сховище замкнене (${solved}/${roomPuzzles.length})`, '#fda4af');
+          this.showToast(`Сховище Рівня замкнене! Розв’яжи всі ${roomPuzzles.length} головоломки на локації (${solved}/${roomPuzzles.length}), щоб зібрати ключ-карту!`);
+          if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+          return false;
+        }
+      }
+
       this.progress.openedChests[chestId] = true;
-      this.awardCoins(bonus); this.awardXP(35); this.saveProgress();
-      this.spawnCoinFountain(x, y - 90, 9); this.spawnSparkleBurst(x, y - 90, '#fde047', 35);
-      if (window.confetti) window.confetti({ particleCount: 75, spread: 75 });
+      const isLevelVault = roomPuzzles.length > 0;
+      const finalBonus = isLevelVault ? Math.max(bonus || 0, 120) : (bonus || 40);
+      this.awardCoins(finalBonus);
+      this.awardXP(isLevelVault ? 80 : 35);
+      if (isLevelVault && window.SPIRIT_REWARDS) {
+        window.SPIRIT_REWARDS.completeLevel(this.currentRoom);
+      }
+      this.saveProgress();
+      this.spawnCoinFountain(x, y - 90, isLevelVault ? 14 : 9);
+      this.spawnSparkleBurst(x, y - 90, '#fde047', isLevelVault ? 50 : 35);
+      if (window.confetti) window.confetti({ particleCount: isLevelVault ? 130 : 75, spread: isLevelVault ? 95 : 75 });
       if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
-      this.addFloatingText(x, y - 150, `Скарб! +${bonus} монет`, '#fde047');
+      if (isLevelVault) {
+        this.addFloatingText(x, y - 155, `Рівень пройдено! +${finalBonus} монет`, '#4ade80');
+        this.showToast(`Рівень пройдено! +1 Зірка Рівня та +${finalBonus} монет! Перевір Скриню Реальних Подарунків!`);
+      } else {
+        this.addFloatingText(x, y - 150, `Скарб! +${finalBonus} монет`, '#fde047');
+      }
+      this.updateQuestBanner();
+      this.syncHUD();
+      return true;
     }
 
     completeQuest(questId) {
@@ -1108,9 +1194,20 @@
       const el = document.getElementById('sp-quest-text');
       const qCount = document.getElementById('sp-quests-count');
       if (qCount) qCount.textContent = this.progress.completedQuests.length;
+      const roomPuzzles = this.getRoomPuzzles(this.currentRoom);
+      if (el && roomPuzzles.length > 0 && window.SPIRIT_REWARDS) {
+        const solved = this.getSolvedRoomPuzzlesCount(this.currentRoom);
+        const levelDone = (window.SPIRIT_REWARDS.data.completedLevels || []).includes(this.currentRoom);
+        if (!levelDone) {
+          el.textContent = solved < roomPuzzles.length
+            ? `Головоломки рівня: ${solved}/${roomPuzzles.length} — збери всі фрагменти, щоб відкрити Золоте Сховище!`
+            : `Усі ${roomPuzzles.length} фрагменти зібрано! Іди в кінець локації та відкрий Золоте Сховище!`;
+          return;
+        }
+      }
       const nextHere = this.questDefs.find(q => q.room === this.currentRoom && !q.isDaily && !this.progress.completedQuests.includes(q.id));
       const nextAny = nextHere || this.questDefs.find(q => this.progress.unlockedRooms.includes(q.room) && !this.progress.completedQuests.includes(q.id));
-      if (el) el.textContent = nextAny ? nextAny.title : 'Досліджуй усі 6 двоповерхових світів та збирай скарби!';
+      if (el) el.textContent = nextAny ? nextAny.title : 'Досліджуй усі мега-локації та збирай 16 фрагментів Карти для Реальних Подарунків!';
     }
 
     openWardrobeModal() {
@@ -1168,6 +1265,7 @@
 
     useOrMagic() {
       if (this.atlasMode) return;
+      if (this.nearPuzzle) { this.openNearPuzzle(); return; }
       if (this.nearLever) { this.pullNearLever(); return; }
       if (this.nearHazard) { this.cleanNearHazard(); return; }
       if (this.nearProp) { this.interactWithProp(); return; }
@@ -1456,7 +1554,12 @@
         }
       }
 
-      // Пошук найближчого NPC, Дверей, Схованки (НЕВИДИМІ не показують кнопку — активуються тільки кліком!), Станції
+      // Пошук найближчої Навчальної Головоломки (Фрагмент Карти Скарбів), NPC, Дверей, Схованки, Станції
+      const roomPuzzles = this.getRoomPuzzles(this.currentRoom);
+      this.nearPuzzle = roomPuzzles.find(pz =>
+        !(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)) &&
+        Math.hypot(pz.x - this.player.x, pz.y - this.player.y) < 175
+      ) || null;
       this.nearNpc = (cfg.npcs || []).find(n => Math.hypot(n.x - this.player.x, n.y - this.player.y) < 190) || null;
       this.nearDoor = (cfg.doors || []).find(d => Math.hypot(d.x - this.player.x, d.y - this.player.y) < 185) || null;
       this.nearSecret = (cfg.secrets || []).find(s => !s.invisible && !this.progress.foundSecrets[s.id] && Math.hypot(s.x - this.player.x, s.y - (this.player.y - 80)) < 200) || null;
@@ -1468,6 +1571,7 @@
         el.style.display = (show && !this.player.stairClimb) ? 'flex' : 'none';
         if (show && labelId && txt) document.getElementById(labelId).textContent = txt;
       };
+      setCtx('sp-puzzle-btn', Boolean(this.nearPuzzle), 'sp-puzzle-label', this.nearPuzzle ? `Головоломка: ${this.nearPuzzle.title}` : '');
       setCtx('sp-prop-btn', Boolean(this.nearProp), 'sp-prop-label', this.nearProp ? this.nearProp.label : '');
       setCtx('sp-lever-btn', Boolean(this.nearLever), 'sp-lever-label', this.nearLever ? this.nearLever.label : '');
       setCtx('sp-hazard-btn', Boolean(this.nearHazard), 'sp-hazard-label', this.nearHazard ? this.nearHazard.label : '');
@@ -1602,7 +1706,9 @@
         ctx.restore();
       });
 
-      // 2. Станції (м'яке золоте сяйво)
+      // 2. Станції (м'яке золоте сяйво + статус Замкненого Сховища Рівня для Мега-локацій)
+      const roomPuzzles = this.getRoomPuzzles(this.currentRoom);
+      const solvedInRoom = this.getSolvedRoomPuzzlesCount(this.currentRoom);
       (cfg.stations || []).forEach(st => {
         const isNear = this.nearestStation && this.nearestStation.id === st.id;
         ctx.save();
@@ -1611,6 +1717,94 @@
         g.addColorStop(1, 'rgba(253,224,71,0)');
         ctx.fillStyle = g;
         ctx.beginPath(); ctx.ellipse(st.x, st.y - 8, isNear ? 76 : 46, 20, 0, 0, Math.PI * 2); ctx.fill();
+
+        if (st.chestId && roomPuzzles.length > 0) {
+          const dist = Math.hypot(st.x - this.player.x, st.y - this.player.y);
+          if (dist < 620) {
+            const unlocked = solvedInRoom >= roomPuzzles.length;
+            const opened = Boolean(this.progress.openedChests[st.chestId]);
+            const tag = opened ? 'Сховище Рівня пройдено!'
+              : (unlocked ? `Сховище розблоковано! (${solvedInRoom}/${roomPuzzles.length})`
+              : `Сховище замкнене: ${solvedInRoom}/${roomPuzzles.length} головоломок`);
+            ctx.font = '800 18px "Nunito", sans-serif';
+            const tw = ctx.measureText(tag).width + 26;
+            ctx.fillStyle = 'rgba(11, 18, 32, 0.86)';
+            ctx.beginPath(); ctx.roundRect(st.x - tw / 2, st.y - 166, tw, 32, 10); ctx.fill();
+            ctx.strokeStyle = opened ? '#38bdf8' : (unlocked ? '#4ade80' : '#f472b6');
+            ctx.lineWidth = 1.8; ctx.stroke();
+            ctx.fillStyle = opened ? '#bae6fd' : (unlocked ? '#bbf7d0' : '#fbcfe8');
+            ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+            ctx.fillText(tag, st.x, st.y - 150);
+          }
+        }
+        ctx.restore();
+      });
+
+      // 2.5. Постаменти Навчальних Головоломок (4 на кожній Мега-Локації — векторний кристал-замок, 0 емоджі!)
+      roomPuzzles.forEach(pz => {
+        const solved = Boolean(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId));
+        const dist = Math.hypot(pz.x - this.player.x, pz.y - this.player.y);
+        const bob = Math.sin(t * 1.6 + pz.x * 0.01) * 8;
+        ctx.save();
+
+        // М'який ореол на підлозі
+        const aura = ctx.createRadialGradient(pz.x, pz.y - 10, 8, pz.x, pz.y - 10, solved ? 62 : 84);
+        aura.addColorStop(0, solved ? 'rgba(74, 222, 128, 0.42)' : 'rgba(250, 204, 21, 0.52)');
+        aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
+        ctx.fillStyle = aura;
+        ctx.beginPath(); ctx.ellipse(pz.x, pz.y - 8, solved ? 62 : 84, 22, 0, 0, Math.PI * 2); ctx.fill();
+
+        // Світловий стовп угору (для нерозв'язаних головоломок, щоб їх було помітно здалеку)
+        if (!solved) {
+          const beam = ctx.createLinearGradient(pz.x, pz.y - 210, pz.x, pz.y - 20);
+          beam.addColorStop(0, 'rgba(250, 204, 21, 0)');
+          beam.addColorStop(1, 'rgba(250, 204, 21, 0.24)');
+          ctx.fillStyle = beam;
+          ctx.fillRect(pz.x - 32, pz.y - 210, 64, 190);
+        }
+
+        // Різьблений кам'яно-дерев'яний постамент
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = solved ? '#4ade80' : '#facc15';
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.roundRect(pz.x - 30, pz.y - 46, 60, 44, [10, 10, 4, 4]);
+        ctx.fill(); ctx.stroke();
+
+        // Летючий векторний кристал-ромб над постаментом
+        const cy = pz.y - 98 + bob;
+        ctx.save();
+        ctx.translate(pz.x, cy);
+        ctx.beginPath();
+        ctx.moveTo(0, -30); ctx.lineTo(24, 0); ctx.lineTo(0, 30); ctx.lineTo(-24, 0); ctx.closePath();
+        const cg = ctx.createLinearGradient(0, -30, 0, 30);
+        if (solved) { cg.addColorStop(0, '#86efac'); cg.addColorStop(1, '#16a34a'); }
+        else { cg.addColorStop(0, '#fef08a'); cg.addColorStop(1, '#d97706'); }
+        ctx.fillStyle = cg; ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.stroke();
+
+        // Векторна галочка (розв'язано) або замкова щілина (потрібно розгадати)
+        ctx.strokeStyle = '#0f172a'; ctx.fillStyle = '#0f172a'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        if (solved) {
+          ctx.beginPath(); ctx.moveTo(-8, 1); ctx.lineTo(-2, 7); ctx.lineTo(9, -6); ctx.stroke();
+        } else {
+          ctx.beginPath(); ctx.arc(0, -4, 5.5, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-3.5, 0); ctx.lineTo(3.5, 0); ctx.lineTo(5, 11); ctx.lineTo(-5, 11); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+
+        // Скляна підпис-табличка, коли Даніка поруч
+        if (dist < 460) {
+          const label = solved ? `${pz.title} (Пройдено)` : pz.title;
+          ctx.font = '800 17px "Nunito", sans-serif';
+          const tw = ctx.measureText(label).width + 26;
+          ctx.fillStyle = 'rgba(11, 18, 32, 0.86)';
+          ctx.beginPath(); ctx.roundRect(pz.x - tw / 2, cy - 64, tw, 30, 10); ctx.fill();
+          ctx.strokeStyle = solved ? '#4ade80' : '#fde047'; ctx.lineWidth = 1.6; ctx.stroke();
+          ctx.fillStyle = solved ? '#bbf7d0' : '#fef9c3';
+          ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(label, pz.x, cy - 49);
+        }
         ctx.restore();
       });
 
@@ -1866,6 +2060,12 @@
           const wx = (px - offsetX) / scale + camX, wy = (py - offsetY) / scale + camY;
           const cfg = this.locations[this.currentRoom];
 
+          // Клік по постаменту навчальної головоломки (Фрагмент Карти Скарбів)!
+          for (const pz of this.getRoomPuzzles(this.currentRoom)) {
+            if (!(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)) && Math.hypot(wx - pz.x, wy - (pz.y - 85)) < 115) {
+              this.openNearPuzzle(pz); return;
+            }
+          }
           // Клік по інтерактивному предмету (м'яч, дзвоник, кульки, автомат, фонтан, сюрприз)!
           for (const pr of (this.activeProps || [])) {
             if (!pr.popped && Math.hypot(wx - pr.x, wy - (pr.y - 55)) < 110) {
@@ -1933,6 +2133,7 @@
       set('sp-lvl-val', this.getLevel());
       set('sp-unlocked-count', this.progress.unlockedRooms.length);
       set('sp-quests-count', this.progress.completedQuests.length);
+      if (window.SPIRIT_REWARDS) window.SPIRIT_REWARDS.syncTopCounter();
     }
 
     showToast(msg) {
