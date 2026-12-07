@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261207_4';
+  const ASSET_VER = '20261207_5';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -1774,6 +1774,13 @@
           window.SPIRIT_WORLD_PROPS.renderInteractiveProps(ctx, this.activeProps, this.camera.x, viewW);
         }
       }
+      // Живий малюнок/текст крейдою Даніки прямо на реальній зеленій дошці в класі (Зона 2 Мега-Школи)!
+      if (this.currentRoom === 'mega_school' && window.SPIRIT_CHALKBOARD && window.SPIRIT_CHALKBOARD.wallImage) {
+        ctx.save();
+        ctx.globalAlpha = 0.92;
+        ctx.drawImage(window.SPIRIT_CHALKBOARD.wallImage, 2738, 694, 725, 270);
+        ctx.restore();
+      }
       this.renderWorldDoorsAndHints(ctx, cfg);
       this.renderWorldNpcs(ctx, cfg);
       this.renderCoins(ctx);
@@ -2305,11 +2312,24 @@
               return;
             }
           }
-          // Клік прямо по намальованому глобусу у Шкільній Лабораторії (без жодного виділення на фоні!)
-          if (this.currentRoom === 'mega_school' && window.SPIRIT_GLOBE) {
-            if (Math.hypot(wx - 6437, wy - 776) < 165 || Math.hypot(wx - 6380, wy - 445) < 95) {
+          // Інтерактивні об'єкти на намальованому фоні Школи (0 рамок і підсвіток — 100% природна взаємодія!):
+          if (this.currentRoom === 'mega_school') {
+            // 1) Зелена класна дошка (Зона 2) — відкриває малювання/письмо крейдою!
+            if (window.SPIRIT_CHALKBOARD && wx >= 2720 && wx <= 3480 && wy >= 680 && wy <= 980) {
+              this.spawnSparkleBurst(wx, wy, '#a7f3d0', 14);
+              window.SPIRIT_CHALKBOARD.open();
+              return;
+            }
+            // 2) Глобус у Лабораторії Науки (Зона 3) — крутящася Земля, прапори й карта Європи!
+            if (window.SPIRIT_GLOBE && (Math.hypot(wx - 6437, wy - 776) < 165 || Math.hypot(wx - 6380, wy - 445) < 95)) {
               this.spawnSparkleBurst(wx, wy, '#38bdf8', 18);
               window.SPIRIT_GLOBE.open();
+              return;
+            }
+            // 3) Партитура / Пюпітр із нотами та Рояль на сцені (Зона 4) — завдання на знання нот + піаніно!
+            if (window.SPIRIT_MUSIC_NOTES && ((wx >= 8700 && wx <= 8965 && wy >= 715 && wy <= 1040) || (wx >= 8965 && wx <= 9335 && wy >= 630 && wy <= 1020))) {
+              this.spawnSparkleBurst(wx, wy, '#fde047', 18);
+              window.SPIRIT_MUSIC_NOTES.open();
               return;
             }
           }
