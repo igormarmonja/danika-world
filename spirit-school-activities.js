@@ -14,13 +14,14 @@
   // ==========================================================================
   class SpiritChalkboard {
     constructor() {
+      this.isOpen = false;
       this.color = '#f8fafc';
-      this.brushSize = 6;
+      this.brushSize = 10;
       this.isEraser = false;
       this.drawing = false;
-      this.lastPt = null;
+      this.pts = [];
       this.wallImage = null;
-      this.textRowY = 66;
+      this.textRowY = 132;
       this.ensureDOM();
       this.loadSavedArt();
     }
@@ -33,7 +34,7 @@
         <style>
           #sp-chalk-overlay {
             position: fixed; inset: 0; z-index: 100023;
-            background: rgba(6, 11, 24, 0.80); backdrop-filter: blur(10px);
+            background: rgba(6, 11, 24, 0.88);
             display: none; align-items: center; justify-content: center; padding: 14px;
             font-family: 'Nunito', -apple-system, sans-serif; color: #f8fafc;
           }
@@ -86,7 +87,7 @@
           </div>
 
           <div class="sp-chk-frame">
-            <canvas id="sp-chalk-canvas" width="725" height="270"></canvas>
+            <canvas id="sp-chalk-canvas" width="1450" height="540"></canvas>
           </div>
 
           <div class="sp-chk-bar" style="margin-bottom:10px;">
@@ -104,8 +105,8 @@
               `).join('')}
             </div>
             <div style="display:flex; gap:6px; flex-wrap:wrap;">
-              <button class="sp-chk-btn active" id="chk-sz-sm" onclick="window.SPIRIT_CHALKBOARD.setSize(5)">Тонка</button>
-              <button class="sp-chk-btn" id="chk-sz-lg" onclick="window.SPIRIT_CHALKBOARD.setSize(12)">Товста</button>
+              <button class="sp-chk-btn active" id="chk-sz-sm" onclick="window.SPIRIT_CHALKBOARD.setSize(10)">Тонка</button>
+              <button class="sp-chk-btn" id="chk-sz-lg" onclick="window.SPIRIT_CHALKBOARD.setSize(22)">Товста</button>
               <button class="sp-chk-btn" id="chk-eraser" onclick="window.SPIRIT_CHALKBOARD.toggleEraser()">Губка</button>
               <button class="sp-chk-btn" onclick="window.SPIRIT_CHALKBOARD.clearBoard()">Очистити</button>
             </div>
@@ -135,25 +136,48 @@
         };
       };
 
-      const drawSeg = (a, b) => {
-        ctx.save();
+      const applyStrokeStyle = () => {
         if (this.isEraser) {
           ctx.globalCompositeOperation = 'destination-out';
           ctx.strokeStyle = 'rgba(0,0,0,1)';
-          ctx.lineWidth = 28;
+          ctx.lineWidth = 54;
+          ctx.shadowBlur = 0;
+          ctx.globalAlpha = 1;
         } else {
           ctx.globalCompositeOperation = 'source-over';
           ctx.strokeStyle = this.color;
           ctx.lineWidth = this.brushSize;
           ctx.shadowColor = this.color;
-          ctx.shadowBlur = 2.5;
-          ctx.globalAlpha = 0.92;
+          ctx.shadowBlur = 3;
+          ctx.globalAlpha = 0.94;
         }
         ctx.lineCap = 'round';
         ctx.lineJoin = 'round';
+      };
+
+      const pushPoint = (pt) => {
+        const prev = this.pts[this.pts.length - 1];
+        if (prev && Math.hypot(pt.x - prev.x, pt.y - prev.y) < 1.5) return;
+        this.pts.push(pt);
+        const n = this.pts.length;
+        ctx.save();
+        applyStrokeStyle();
         ctx.beginPath();
-        ctx.moveTo(a.x, a.y);
-        ctx.lineTo(b.x, b.y);
+        if (n === 1) {
+          ctx.moveTo(pt.x, pt.y);
+          ctx.lineTo(pt.x + 0.4, pt.y + 0.4);
+        } else if (n === 2) {
+          const m = { x: (this.pts[0].x + this.pts[1].x) * 0.5, y: (this.pts[0].y + this.pts[1].y) * 0.5 };
+          ctx.moveTo(this.pts[0].x, this.pts[0].y);
+          ctx.lineTo(m.x, m.y);
+        } else {
+          // Плавна квадратична крива Безьє через середні точки — 0 ламаних сегментів!
+          const p0 = this.pts[n - 3], p1 = this.pts[n - 2], p2 = this.pts[n - 1];
+          const m1 = { x: (p0.x + p1.x) * 0.5, y: (p0.y + p1.y) * 0.5 };
+          const m2 = { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 };
+          ctx.moveTo(m1.x, m1.y);
+          ctx.quadraticCurveTo(p1.x, p1.y, m2.x, m2.y);
+        }
         ctx.stroke();
         ctx.restore();
       };
@@ -162,20 +186,32 @@
         e.preventDefault();
         canvas.setPointerCapture(e.pointerId);
         this.drawing = true;
-        this.lastPt = getPos(e);
-        drawSeg(this.lastPt, { x: this.lastPt.x + 0.5, y: this.lastPt.y + 0.5 });
+        this.pts = [];
+        pushPoint(getPos(e));
       });
       canvas.addEventListener('pointermove', (e) => {
         if (!this.drawing) return;
         e.preventDefault();
-        const pt = getPos(e);
-        drawSeg(this.lastPt, pt);
-        this.lastPt = pt;
+        const evs = (typeof e.getCoalescedEvents === 'function') ? e.getCoalescedEvents() : [e];
+        if (evs && evs.length) {
+          for (let i = 0; i < evs.length; i++) pushPoint(getPos(evs[i]));
+        } else {
+          pushPoint(getPos(e));
+        }
       });
       const stop = () => {
         if (!this.drawing) return;
+        const n = this.pts.length;
+        if (n >= 2) {
+          const p1 = this.pts[n - 2], p2 = this.pts[n - 1];
+          const m = { x: (p1.x + p2.x) * 0.5, y: (p1.y + p2.y) * 0.5 };
+          ctx.save();
+          applyStrokeStyle();
+          ctx.beginPath(); ctx.moveTo(m.x, m.y); ctx.lineTo(p2.x, p2.y); ctx.stroke();
+          ctx.restore();
+        }
         this.drawing = false;
-        this.lastPt = null;
+        this.pts = [];
         this.saveArt();
       };
       canvas.addEventListener('pointerup', stop);
@@ -195,8 +231,8 @@
       this.brushSize = sz;
       this.isEraser = false;
       const sm = document.getElementById('chk-sz-sm'), lg = document.getElementById('chk-sz-lg'), er = document.getElementById('chk-eraser');
-      if (sm) sm.classList.toggle('active', sz <= 6);
-      if (lg) lg.classList.toggle('active', sz > 6);
+      if (sm) sm.classList.toggle('active', sz <= 12);
+      if (lg) lg.classList.toggle('active', sz > 12);
       if (er) er.classList.remove('active');
     }
 
@@ -210,7 +246,7 @@
       const canvas = document.getElementById('sp-chalk-canvas');
       if (!canvas) return;
       canvas.getContext('2d').clearRect(0, 0, canvas.width, canvas.height);
-      this.textRowY = 66;
+      this.textRowY = 132;
       this.saveArt();
     }
 
@@ -222,16 +258,16 @@
       if (!txt) return;
       const ctx = canvas.getContext('2d');
       ctx.save();
-      ctx.font = '800 34px "Nunito", sans-serif';
+      ctx.font = '800 68px "Nunito", sans-serif';
       ctx.fillStyle = this.color;
       ctx.shadowColor = this.color;
-      ctx.shadowBlur = 3;
+      ctx.shadowBlur = 5;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(txt, canvas.width * 0.5, this.textRowY);
       ctx.restore();
-      this.textRowY += 48;
-      if (this.textRowY > canvas.height - 32) this.textRowY = 66;
+      this.textRowY += 96;
+      if (this.textRowY > canvas.height - 64) this.textRowY = 132;
       inp.value = '';
       this.saveArt();
       if (window.soundFX && window.soundFX.playSparkle) window.soundFX.playSparkle();
@@ -269,11 +305,13 @@
 
     open() {
       this.ensureDOM();
+      this.isOpen = true;
       document.getElementById('sp-chalk-overlay').style.display = 'flex';
       if (window.soundFX && window.soundFX.playClick) window.soundFX.playClick();
     }
 
     close() {
+      this.isOpen = false;
       this.saveArt();
       const ov = document.getElementById('sp-chalk-overlay');
       if (ov) ov.style.display = 'none';
@@ -429,11 +467,13 @@
 
     open() {
       this.ensureDOM();
+      this.isOpen = true;
       document.getElementById('sp-music-overlay').style.display = 'flex';
       this.setMode('quiz');
     }
 
     close() {
+      this.isOpen = false;
       const ov = document.getElementById('sp-music-overlay');
       if (ov) ov.style.display = 'none';
     }

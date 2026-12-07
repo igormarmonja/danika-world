@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261207_5';
+  const ASSET_VER = '20261207_6';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -1387,8 +1387,15 @@
         if (!this.isOpen) return;
         const dt = Math.min((now - this.lastTime) / 1000, 0.05);
         this.lastTime = now;
-        this.update(dt);
-        this.render();
+        const modalPaused = Boolean(
+          (window.SPIRIT_CHALKBOARD && window.SPIRIT_CHALKBOARD.isOpen) ||
+          (window.SPIRIT_GLOBE && window.SPIRIT_GLOBE.isOpen) ||
+          (window.SPIRIT_MUSIC_NOTES && window.SPIRIT_MUSIC_NOTES.isOpen)
+        );
+        if (!modalPaused) {
+          this.update(dt);
+          this.render();
+        }
         this.animFrameId = requestAnimationFrame(loop);
       };
       this.animFrameId = requestAnimationFrame(loop);

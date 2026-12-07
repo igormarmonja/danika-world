@@ -110,93 +110,47 @@
     }
   ];
 
-  // Стилізована карта Європи з чіткими впізнаваними кордонами країн (viewBox 360x220)
-  const EUROPE_SHAPES = {
-    pt: 'M42,144 L54,142 L56,162 L51,182 L40,180 L43,160 Z',
-    es: 'M53,138 L94,136 L108,148 L96,178 L72,186 L51,182 L55,160 Z',
-    fr: 'M94,104 L126,96 L146,112 L143,138 L124,148 L96,144 L86,122 Z',
-    gb: 'M90,56 L106,52 L114,74 L118,90 L98,94 L88,82 L94,70 Z',
-    nl: 'M134,82 L148,79 L152,92 L138,96 Z',
-    de: 'M146,78 L180,76 L186,104 L174,122 L146,120 L142,98 Z',
-    ch: 'M144,121 L166,119 L169,132 L146,133 Z',
-    it: 'M152,133 L175,131 L188,148 L208,170 L203,186 L191,184 L184,167 L166,154 L152,144 Z',
-    cz: 'M176,103 L204,101 L208,114 L180,117 Z',
-    pl: 'M182,72 L224,70 L229,102 L204,106 L180,100 Z',
-    ua: 'M228,84 L268,78 L302,94 L296,124 L266,128 L244,132 L226,114 Z',
-    se: 'M170,18 L190,14 L198,42 L188,68 L172,66 L176,40 Z',
-    gr: 'M216,158 L238,156 L242,174 L232,190 L218,184 L222,170 Z',
-    tr: 'M252,148 L334,144 L340,174 L256,178 Z'
-  };
-
-  // Контекстні сусідні землі Європи (Норвегія, Фінляндія, Балкани, Румунія/Білорусь, Ірландія)
-  const EUROPE_CONTEXT = [
-    'M154,20 L170,18 L174,56 L158,62 L148,44 Z', // Норвегія
-    'M194,16 L216,18 L220,56 L198,58 Z',          // Фінляндія
-    'M76,72 L86,70 L88,84 L74,86 Z',              // Ірландія
-    'M176,118 L216,116 L224,136 L194,144 L176,132 Z', // Австрія/Угорщина
-    'M216,124 L252,124 L252,150 L216,156 L200,144 Z', // Румунія/Балкани
-    'M224,68 L254,66 L258,84 L228,84 Z'           // Білорусь/Балтія
-  ];
-
-  // Стилізована карта світу для позаєвропейських країн (США, Канада, Бразилія, Єгипет, Японія, Австралія)
-  const WORLD_CONTEXT = [
-    'M18,28 L112,24 L118,58 L98,94 L66,102 L48,88 L22,56 Z',     // Північна Америка
-    'M84,108 L128,112 L134,148 L110,190 L92,184 L82,138 Z',      // Південна Америка
-    'M154,32 L214,28 L224,70 L166,76 L150,58 Z',                 // Європа
-    'M156,78 L214,80 L226,124 L202,168 L176,164 L154,114 Z',     // Африка
-    'M214,26 L326,30 L334,88 L290,108 L230,96 L218,70 Z',        // Азія
-    'M276,132 L334,132 L340,174 L282,176 Z'                      // Австралія
-  ];
-  const WORLD_SHAPES = {
-    ca: 'M20,28 L112,24 L116,58 L34,58 L22,46 Z',
-    us: 'M30,58 L108,58 L98,88 L56,90 L32,76 Z',
-    br: 'M94,114 L128,118 L134,150 L114,166 L96,144 Z',
-    eg: 'M196,82 L216,82 L218,100 L196,100 Z',
-    jp: 'M324,54 L336,50 L340,68 L330,84 L320,80 L326,66 Z',
-    au: 'M278,134 L332,134 L338,172 L284,174 Z'
-  };
-
   function renderCountryBorderMap(country, revealHighlight = true) {
-    if (country.mapType === 'europe') {
-      const shapes = Object.entries(EUROPE_SHAPES).map(([id, d]) => {
-        const active = revealHighlight && id === country.id;
-        return `<path d="${d}" fill="${active ? '#facc15' : '#334155'}" stroke="${active ? '#fef9c3' : '#64748b'}" stroke-width="${active ? 2.6 : 1.1}" ${active ? 'filter="url(#gl-glow)"' : ''}/>`;
-      }).join('');
-      const ctxBg = EUROPE_CONTEXT.map(d => `<path d="${d}" fill="#1e293b" stroke="#475569" stroke-width="0.9"/>`).join('');
-      return `
-        <svg viewBox="0 0 360 205" style="width:100%; height:100%; display:block;">
-          <defs>
-            <filter id="gl-glow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="3.5" result="b"/>
-              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-          </defs>
-          <rect width="360" height="205" rx="12" fill="#0c2d48"/>
-          ${ctxBg}
-          ${shapes}
-          <text x="10" y="195" fill="rgba(186,230,253,0.72)" font-size="10" font-weight="800" font-family="Nunito,sans-serif">КАРТА ЄВРОПИ • EUROPA</text>
-        </svg>`;
-    } else {
-      const ctxBg = WORLD_CONTEXT.map(d => `<path d="${d}" fill="#26354d" stroke="#475569" stroke-width="1"/>`).join('');
-      const d = WORLD_SHAPES[country.id] || '';
-      return `
-        <svg viewBox="0 0 360 205" style="width:100%; height:100%; display:block;">
-          <defs>
-            <filter id="gl-glow" x="-30%" y="-30%" width="160%" height="160%">
-              <feGaussianBlur stdDeviation="3.5" result="b"/>
-              <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
-            </filter>
-          </defs>
-          <rect width="360" height="205" rx="12" fill="#0c2d48"/>
-          ${ctxBg}
-          ${revealHighlight && d ? `<path d="${d}" fill="#facc15" stroke="#fef9c3" stroke-width="2.6" filter="url(#gl-glow)"/>` : ''}
-          <text x="10" y="195" fill="rgba(186,230,253,0.72)" font-size="10" font-weight="800" font-family="Nunito,sans-serif">КАРТА СВІТУ • MUNDO</text>
-        </svg>`;
+    const maps = window.SPIRIT_REAL_MAPS;
+    if (!maps) return '';
+    const isEu = country.mapType === 'europe';
+    const dict = isEu ? maps.europe : maps.world;
+    const vb = isEu ? maps.euViewBox : maps.worldViewBox;
+    const title = isEu ? 'КАРТА ЄВРОПИ • EUROPA' : 'КАРТА СВІТУ • MUNDO';
+
+    let bgPaths = '';
+    let hiPath = '';
+    for (const [id, d] of Object.entries(dict)) {
+      if (revealHighlight && id === country.id) {
+        hiPath = `<path d="${d}" fill="#facc15" stroke="#ffffff" stroke-width="${isEu ? 2.2 : 1.8}" stroke-linejoin="round" filter="url(#gl-glow)"/>`;
+      } else {
+        bgPaths += `<path d="${d}" fill="#2b425b" stroke="#64829f" stroke-width="${isEu ? 0.85 : 0.65}" stroke-linejoin="round"/>`;
+      }
     }
+
+    const h = isEu ? 350 : 265;
+    return `
+      <svg viewBox="${vb}" style="width:100%; height:100%; display:block;">
+        <defs>
+          <radialGradient id="gl-sea" cx="45%" cy="40%" r="75%">
+            <stop offset="0%" stop-color="#12456e"/>
+            <stop offset="100%" stop-color="#071e36"/>
+          </radialGradient>
+          <filter id="gl-glow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="3.2" result="b"/>
+            <feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+        <rect width="500" height="${h}" fill="url(#gl-sea)"/>
+        ${bgPaths}
+        ${hiPath}
+        <text x="12" y="${h - 11}" fill="rgba(186,230,253,0.82)" font-size="13" font-weight="800" font-family="Nunito,sans-serif">${title}</text>
+      </svg>`;
   }
 
   class SpiritGlobeGame {
     constructor() {
+      this.isOpen = false;
       this.learned = this.loadLearned();
       this.currentCountry = null;
       this.modePref = 'mix'; // 'mix' | 'country_to_flag' | 'flag_to_country'
@@ -266,9 +220,9 @@
             display: flex; align-items: center; justify-content: center; gap: 14px; flex-wrap: wrap; margin: 8px 0;
           }
           .sp-gl-map-box {
-            width: 268px; height: 152px; border-radius: 14px; overflow: hidden;
-            border: 1.5px solid rgba(125, 211, 252, 0.42);
-            box-shadow: 0 8px 24px rgba(0,0,0,0.45); background: #0c2d48;
+            width: 345px; max-width: 100%; height: 222px; border-radius: 14px; overflow: hidden;
+            border: 1.5px solid rgba(125, 211, 252, 0.45);
+            box-shadow: 0 8px 26px rgba(0,0,0,0.5); background: #071e36;
           }
           .sp-gl-country-pill {
             padding: 6px 16px; border-radius: 999px;
@@ -355,6 +309,7 @@
 
     open() {
       this.ensureDOM();
+      this.isOpen = true;
       document.getElementById('sp-globe-overlay').style.display = 'flex';
       this.syncCount();
       this.startAnimLoop();
@@ -362,6 +317,7 @@
     }
 
     close() {
+      this.isOpen = false;
       const ov = document.getElementById('sp-globe-overlay');
       if (ov) ov.style.display = 'none';
       if (this.animId) { cancelAnimationFrame(this.animId); this.animId = null; }
@@ -420,29 +376,42 @@
       ctx.fillStyle = ocean;
       ctx.fillRect(cx - r, cy - r, r * 2, r * 2);
 
-      const blobs = [
-        { lon: 0.2, lat: -15, rx: 27, ry: 18, col: '#4ade80' },
-        { lon: 1.0, lat: 14,  rx: 18, ry: 24, col: '#86efac' },
-        { lon: 2.3, lat: -10, rx: 30, ry: 20, col: '#22c55e' },
-        { lon: 3.1, lat: 28,  rx: 17, ry: 12, col: '#facc15' },
-        { lon: 4.5, lat: -17, rx: 24, ry: 20, col: '#4ade80' },
-        { lon: 5.0, lat: 22,  rx: 15, ry: 22, col: '#34d399' }
-      ];
-      const TWO_PI = Math.PI * 2;
-      blobs.forEach(b => {
-        const a = ((b.lon + this.spinAngle) % TWO_PI + TWO_PI) % TWO_PI;
-        const cosA = Math.cos(a);
-        if (cosA > -0.25) {
-          ctx.save();
-          ctx.translate(cx + Math.sin(a) * (r * 0.78), cy + b.lat);
-          ctx.fillStyle = b.col;
-          ctx.globalAlpha = Math.min(0.95, 0.45 + cosA * 0.6);
-          ctx.beginPath();
-          ctx.ellipse(0, 0, b.rx * Math.max(0.22, cosA), b.ry, 0.25, 0, TWO_PI);
-          ctx.fill();
-          ctx.restore();
+      // Справжні материки Землі з Natural Earth у реальній 3D-ортографічній проєкції кулі!
+      const polys = (window.SPIRIT_REAL_MAPS && window.SPIRIT_REAL_MAPS.globePolys) || [];
+      const DEG = Math.PI / 180;
+      const tilt = 22 * DEG;
+      const sinT = Math.sin(tilt), cosT = Math.cos(tilt);
+      ctx.fillStyle = '#34d399';
+      ctx.strokeStyle = 'rgba(209, 250, 229, 0.45)';
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i < polys.length; i++) {
+        const ring = polys[i];
+        let visibleCount = 0;
+        const pts = [];
+        for (let j = 0; j < ring.length; j++) {
+          const lon = ring[j][0] * DEG + this.spinAngle;
+          const lat = ring[j][1] * DEG;
+          const cosLat = Math.cos(lat), sinLat = Math.sin(lat);
+          const x0 = cosLat * Math.sin(lon);
+          const y0 = sinLat;
+          const z0 = cosLat * Math.cos(lon);
+          const y1 = y0 * cosT - z0 * sinT;
+          const z1 = y0 * sinT + z0 * cosT;
+          if (z1 > -0.08) visibleCount++;
+          pts.push([cx + x0 * r, cy - y1 * r, z1]);
         }
-      });
+        if (visibleCount >= 3) {
+          ctx.beginPath();
+          let started = false;
+          for (let j = 0; j < pts.length; j++) {
+            if (pts[j][2] > -0.15) {
+              if (!started) { ctx.moveTo(pts[j][0], pts[j][1]); started = true; }
+              else ctx.lineTo(pts[j][0], pts[j][1]);
+            }
+          }
+          if (started) { ctx.closePath(); ctx.fill(); ctx.stroke(); }
+        }
+      }
 
       const shade = ctx.createRadialGradient(cx - 26, cy - 28, 6, cx, cy, r);
       shade.addColorStop(0, 'rgba(255,255,255,0.34)');
