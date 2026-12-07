@@ -12,7 +12,7 @@
 
 (function () {
   const ZONE_W = 2400;
-  const VER = '20261207_1';
+  const VER = '20261207_2';
 
   // --------------------------------------------------------------------------
   // 1. СПІЛЬНИЙ РУШІЙ МАЛЬОВАНИХ ІНТЕРАКТИВНИХ ПРЕДМЕТІВ ТА ПЛАВНИХ СТИКІВ
@@ -111,40 +111,137 @@
     return propSprites.pz_lectern;
   }
 
-  // Плавний архітектурно-світловий перехід між зонами (прибирає будь-який різкий стик!)
-  function drawSmoothZoneSeam(ctx, seamX, worldH, theme = 'warm') {
+  // Суцільна безшовна доріжка/підлога Spiritfarer по всій довжині світу —
+  // гарантує, що ніжки Даніки й лапки Бруно ЗАВЖДИ стоять твердо на землі й НІКОЛИ не зависають у повітрі!
+  function drawContinuousWalkway(ctx, camX, viewW, worldH, groundY, theme = 'indoor') {
+    const startX = Math.max(0, Math.floor((camX - 180) / 160) * 160);
+    const endX = camX + viewW + 220;
+    const topY = groundY - 46;
+    const roadH = worldH - topY;
+
     ctx.save();
-    // 1. М'яка широка вуаль розсіювання 240px
-    const fog = ctx.createLinearGradient(seamX - 140, 0, seamX + 140, 0);
-    if (theme === 'outdoor') {
+    // 1. М'який верхній перехід від фону кімнати до суцільної доріжки
+    const grad = ctx.createLinearGradient(0, topY - 22, 0, worldH);
+    if (theme === 'outdoor' || theme === 'beach') {
+      grad.addColorStop(0, 'rgba(245, 222, 179, 0)');
+      grad.addColorStop(0.14, 'rgba(232, 198, 146, 0.78)');
+      grad.addColorStop(0.55, 'rgba(206, 166, 114, 0.94)');
+      grad.addColorStop(1, 'rgba(138, 98, 58, 0.98)');
+    } else if (theme === 'park') {
+      grad.addColorStop(0, 'rgba(217, 194, 150, 0)');
+      grad.addColorStop(0.14, 'rgba(210, 182, 132, 0.78)');
+      grad.addColorStop(0.55, 'rgba(176, 142, 92, 0.94)');
+      grad.addColorStop(1, 'rgba(104, 82, 52, 0.98)');
+    } else {
+      grad.addColorStop(0, 'rgba(196, 154, 108, 0)');
+      grad.addColorStop(0.14, 'rgba(184, 138, 92, 0.80)');
+      grad.addColorStop(0.55, 'rgba(148, 104, 66, 0.95)');
+      grad.addColorStop(1, 'rgba(92, 60, 36, 0.98)');
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(startX, topY - 22, endX - startX, roadH + 22);
+
+    // 2. Тонкий освітлений бордюр уздовж заднього краю підлоги (дає чітке відчуття твердої землі!)
+    ctx.fillStyle = theme === 'indoor' ? 'rgba(254, 243, 199, 0.34)' : 'rgba(255, 251, 235, 0.44)';
+    ctx.fillRect(startX, topY + 2, endX - startX, 4);
+    ctx.fillStyle = 'rgba(42, 26, 14, 0.24)';
+    ctx.fillRect(startX, topY + 6, endX - startX, 3);
+
+    // 3. Перспективні шви дощок / кам'яної бруківки для плавного відчуття руху
+    ctx.strokeStyle = theme === 'indoor' ? 'rgba(72, 42, 22, 0.22)' : 'rgba(92, 64, 38, 0.20)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    for (let x = startX; x <= endX; x += 160) {
+      ctx.moveTo(x, topY + 8);
+      ctx.lineTo(x - 36, worldH);
+    }
+    ctx.moveTo(startX, groundY + 22);
+    ctx.lineTo(endX, groundY + 22);
+    ctx.stroke();
+
+    // 4. Легка лінія контакту прямо на рівні groundY
+    ctx.fillStyle = 'rgba(255, 248, 220, 0.16)';
+    ctx.fillRect(startX, groundY - 2, endX - startX, 3);
+    ctx.restore();
+  }
+
+  // Повнорозмірна арка-перехід Spiritfarer від стелі до самої підлоги (0 різких стиків!)
+  function drawSmoothZoneSeam(ctx, seamX, worldH, theme = 'warm', groundY = 1140) {
+    ctx.save();
+    // 1. Широка м'яка атмосферна вуаль, яка згладжує кольори двох сусідніх зон
+    const fog = ctx.createLinearGradient(seamX - 180, 0, seamX + 180, 0);
+    if (theme === 'outdoor' || theme === 'park' || theme === 'beach') {
       fog.addColorStop(0, 'rgba(254, 249, 195, 0)');
-      fog.addColorStop(0.5, 'rgba(254, 249, 195, 0.42)');
+      fog.addColorStop(0.5, 'rgba(254, 243, 199, 0.56)');
       fog.addColorStop(1, 'rgba(254, 249, 195, 0)');
     } else {
-      fog.addColorStop(0, 'rgba(24, 20, 18, 0)');
-      fog.addColorStop(0.45, 'rgba(42, 32, 24, 0.35)');
-      fog.addColorStop(0.55, 'rgba(42, 32, 24, 0.35)');
-      fog.addColorStop(1, 'rgba(24, 20, 18, 0)');
+      fog.addColorStop(0, 'rgba(30, 22, 18, 0)');
+      fog.addColorStop(0.42, 'rgba(42, 28, 18, 0.65)');
+      fog.addColorStop(0.58, 'rgba(42, 28, 18, 0.65)');
+      fog.addColorStop(1, 'rgba(30, 22, 18, 0)');
     }
     ctx.fillStyle = fog;
-    ctx.fillRect(seamX - 140, 0, 280, worldH);
+    ctx.fillRect(seamX - 180, 0, 360, groundY + 20);
 
-    // 2. Акуратна дерев'яна / садова аркова колона-перегородка згори, яка природно розділяє зали
-    if (theme === 'indoor' || theme === 'warm') {
-      const colGrad = ctx.createLinearGradient(seamX - 28, 0, seamX + 28, 0);
-      colGrad.addColorStop(0, 'rgba(92, 64, 42, 0.92)');
-      colGrad.addColorStop(0.5, 'rgba(154, 110, 74, 0.96)');
-      colGrad.addColorStop(1, 'rgba(78, 52, 34, 0.92)');
-      ctx.fillStyle = colGrad;
-      // Верхня балка-арка (не перекриває підлогу, щоб Даніка вільно проходила під нею!)
-      ctx.fillRect(seamX - 26, 0, 52, 520);
-      ctx.beginPath();
-      ctx.arc(seamX, 520, 26, 0, Math.PI);
-      ctx.fill();
-      ctx.strokeStyle = 'rgba(254, 240, 138, 0.45)';
-      ctx.lineWidth = 2.5;
-      ctx.strokeRect(seamX - 24, 10, 48, 505);
+    // 2. Справжня арка-портал Spiritfarer, крізь яку проходить Даніка (колони стоять НА ПІДЛОЗІ!)
+    const isOutdoor = (theme === 'outdoor' || theme === 'park' || theme === 'beach');
+    const colW = 38;
+    const archTopY = groundY - 375; // Прохід заввишки 375px — Даніка та Бруно вільно йдуть під аркою!
+    const colBaseY = groundY - 28;  // Колони впираються прямо в задній край доріжки!
+
+    const colGrad = ctx.createLinearGradient(seamX - colW, 0, seamX + colW, 0);
+    if (isOutdoor) {
+      colGrad.addColorStop(0, '#9a6b3e');
+      colGrad.addColorStop(0.5, '#d4a36a');
+      colGrad.addColorStop(1, '#7c512a');
+    } else {
+      colGrad.addColorStop(0, '#5c3d28');
+      colGrad.addColorStop(0.5, '#8c5e3c');
+      colGrad.addColorStop(1, '#472d1c');
     }
+
+    // Верхня перемичка арки (закриває шов у верхній частині екрана!)
+    ctx.fillStyle = colGrad;
+    ctx.fillRect(seamX - 48, 0, 96, archTopY + 26);
+
+    // Тонка центральна напівпрозора тінь-вуаль у проході, щоб не було жорсткого стику фону за спиною Даніки
+    const innerSoft = ctx.createLinearGradient(seamX - 65, 0, seamX + 65, 0);
+    innerSoft.addColorStop(0, 'rgba(255, 245, 220, 0)');
+    innerSoft.addColorStop(0.5, isOutdoor ? 'rgba(254, 243, 199, 0.42)' : 'rgba(36, 24, 16, 0.32)');
+    innerSoft.addColorStop(1, 'rgba(255, 245, 220, 0)');
+    ctx.fillStyle = innerSoft;
+    ctx.fillRect(seamX - 65, archTopY, 130, colBaseY - archTopY + 12);
+
+    // Декоративний карниз над проходом + різьблена арка
+    ctx.fillStyle = isOutdoor ? '#b47d48' : '#6e472b';
+    ctx.strokeStyle = 'rgba(254, 240, 138, 0.65)';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.roundRect(seamX - 66, archTopY - 12, 132, 30, 8);
+    ctx.fill(); ctx.stroke();
+
+    // Дві акуратні бічні колони-опори арки, які йдуть до самої підлоги!
+    ctx.fillStyle = colGrad;
+    ctx.beginPath(); ctx.roundRect(seamX - 54, archTopY + 14, 18, colBaseY - archTopY - 14, 4); ctx.fill();
+    ctx.beginPath(); ctx.roundRect(seamX + 36, archTopY + 14, 18, colBaseY - archTopY - 14, 4); ctx.fill();
+    // Кам'яні бази колон на підлозі
+    ctx.fillStyle = isOutdoor ? '#e2c799' : '#a88462';
+    ctx.fillRect(seamX - 58, colBaseY - 14, 26, 16);
+    ctx.fillRect(seamX + 32, colBaseY - 14, 26, 16);
+
+    // Теплий ліхтарик Spiritfarer під склепінням арки
+    const ly = archTopY + 42;
+    const glow = ctx.createRadialGradient(seamX, ly, 4, seamX, ly, 46);
+    glow.addColorStop(0, 'rgba(254, 240, 138, 0.85)');
+    glow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    ctx.fillStyle = glow;
+    ctx.beginPath(); ctx.arc(seamX, ly, 46, 0, Math.PI * 2); ctx.fill();
+
+    ctx.strokeStyle = '#472d1c'; ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.moveTo(seamX, archTopY + 16); ctx.lineTo(seamX, ly - 10); ctx.stroke();
+    ctx.fillStyle = '#fef08a'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(seamX - 8, ly - 10, 16, 20, 5); ctx.fill(); ctx.stroke();
+
     ctx.restore();
   }
 
@@ -191,13 +288,14 @@
     ensureSharedProps,
     propSprites,
     getPuzzleSprite,
+    drawContinuousWalkway,
     drawSmoothZoneSeam,
     drawWorldProp,
     renderInteractiveProps
   };
 
   // Фабрика рендерера для будь-якої багатозонної мега-локації
-  function makeMegaRenderer(zoneSrcs, seamTheme, platforms, hazards, stations) {
+  function makeMegaRenderer(zoneSrcs, seamTheme, platforms, hazards, stations, groundY = 1140) {
     const imgs = [];
     let started = false;
     return function (ctx, camX, viewW, worldH, state, interactProps) {
@@ -214,14 +312,29 @@
       for (let i = 0; i < zoneSrcs.length; i++) {
         const zx = i * ZONE_W;
         if (zx + ZONE_W < camX - 160 || zx > camX + viewW + 160) continue;
-        if (imgs[i]) ctx.drawImage(imgs[i], zx, 0, ZONE_W, worldH);
-        else { ctx.fillStyle = '#1e293b'; ctx.fillRect(zx, 0, ZONE_W, worldH); }
+        if (imgs[i]) {
+          // Автоматично обрізаємо темні зовнішні стінки cutaway-будиночків (готель/бутік),
+          // щоб між зонами НЕ було темних вертикальних смуг!
+          const isCutaway = /spirit_room4_hotel|spirit_room6_boutique/.test(zoneSrcs[i]);
+          if (isCutaway) {
+            const im = imgs[i];
+            ctx.drawImage(im, im.width * 0.06, im.height * 0.015, im.width * 0.88, im.height * 0.90, zx, 0, ZONE_W, worldH);
+          } else {
+            ctx.drawImage(imgs[i], zx, 0, ZONE_W, worldH);
+          }
+        } else {
+          ctx.fillStyle = '#1e293b'; ctx.fillRect(zx, 0, ZONE_W, worldH);
+        }
       }
-      // Плавні переходи між зонами (без різких ліній!)
+
+      // Суцільна тверда підлога/доріжка по всій довжині (Даніка НІКОЛИ не ходить у повітрі!)
+      drawContinuousWalkway(ctx, camX, viewW, worldH, groundY, seamTheme);
+
+      // Повнорозмірні арки-переходи між зонами (від стелі до самої підлоги!)
       for (let i = 1; i < zoneSrcs.length; i++) {
         const seamX = i * ZONE_W;
-        if (seamX > camX - 200 && seamX < camX + viewW + 200) {
-          drawSmoothZoneSeam(ctx, seamX, worldH, seamTheme);
+        if (seamX > camX - 240 && seamX < camX + viewW + 240) {
+          drawSmoothZoneSeam(ctx, seamX, worldH, seamTheme, groundY);
         }
       }
 
@@ -347,8 +460,8 @@
     { id: 'ms_h5', x: 7200 + 1780, y: 900, invisible: true, enWord: 'Grand Piano',   label: 'Шкільний рояль (Grand Piano)',   coins: 45, xp: 35 }
   ];
   const SCHOOL_DOORS = [
-    { id: 'sch_d_left',  x: 150,  y: 1135, label: 'Вийти у Мега-Меркадону', targetRoom: 'mercadona',   targetX: 320, targetY: 1135, needKey: null },
-    { id: 'sch_d_right', x: 9440, y: 1135, label: 'Вийти у Чачі Пірулі',    targetRoom: 'mega_chachi', targetX: 320, targetY: 1135, needKey: null }
+    { id: 'sch_d_left',  x: 150,  y: 1135, label: 'Далі ліворуч: ТЦ Ла Віталь і Валенсія', targetRoom: 'mega_valencia', targetX: 9120, targetY: 1145, needKey: null },
+    { id: 'sch_d_right', x: 9440, y: 1135, label: 'Далі праворуч: Мега-Парк Гандії',       targetRoom: 'petpark',       targetX: 340,  targetY: 1120, needKey: null }
   ];
 
   // ==========================================================================
@@ -433,8 +546,8 @@
     { id: 'mcch_4', x: 5860,        y: 860, invisible: true, enWord: 'Arcade Prize',  label: 'Секретний жетон автомата',       coins: 45, xp: 35 }
   ];
   const CHACHI_DOORS = [
-    { id: 'ch_d_left',  x: 150,  y: 1135, label: 'Повернутися у Мега-Школу', targetRoom: 'mega_school', targetX: 9000, targetY: 1135, needKey: null },
-    { id: 'ch_d_right', x: 9440, y: 1135, label: 'Вийти на Мега-Пляж Гандії', targetRoom: 'mega_beach', targetX: 320,  targetY: 1145, needKey: null }
+    { id: 'ch_d_left',  x: 150,  y: 1135, label: 'Далі ліворуч: Мега-Меркадона',      targetRoom: 'mercadona',  targetX: 16260, targetY: 1135, needKey: null },
+    { id: 'ch_d_right', x: 9440, y: 1135, label: 'Далі праворуч: Мега-Пляж Гандії',   targetRoom: 'mega_beach', targetX: 340,   targetY: 1145, needKey: null }
   ];
 
   // ==========================================================================
@@ -573,8 +686,8 @@
     }
   ];
   const VAL_STATIONS = [
-    { id: 'mv_wardrobe',    x: 7200 + 1750, y: 1145, title: 'Примірочна Валенсії', prompt: 'Відкрити весь Гардероб (56 образів)', action: 'wardrobe' },
-    { id: 'mv_grand_chest', x: 7200 + 460,  y: 690,  title: 'Королівський Скарб Валенсії', prompt: 'Відкрити Гранд-Скарб (+150 монет)', chestId: 'ch_megavalencia', bonus: 150 }
+    { id: 'mv_wardrobe',    x: 7200 + 1350, y: 1145, title: 'Примірочна Валенсії', prompt: 'Відкрити весь Гардероб (56 образів)', action: 'wardrobe' },
+    { id: 'mv_grand_chest', x: 9060,        y: 1145, title: 'Королівський Скарб Валенсії', prompt: 'Відкрити Гранд-Скарб (+150 монет)', chestId: 'ch_megavalencia', bonus: 150 }
   ];
   const VAL_SECRETS = [
     { id: 'mv_h1', x: 1180,        y: 860, invisible: true, enWord: 'Fountain Wish', label: 'Монетка в атріумі',        coins: 35, xp: 30 },
@@ -583,8 +696,8 @@
     { id: 'mv_h4', x: 7200 + 2020, y: 560, invisible: true, enWord: 'Magic Mirror',  label: 'Чарівне дзеркало горища',  coins: 55, xp: 45 }
   ];
   const VAL_DOORS = [
-    { id: 'mv_d_left',  x: 150,  y: 1145, label: 'Повернутися на Мега-Пляж', targetRoom: 'mega_beach', targetX: 9000, targetY: 1145, needKey: null },
-    { id: 'mv_d_right', x: 9440, y: 1145, label: 'Повернутися у Віллу Гандії', targetRoom: 'villa', targetX: 1900, targetY: 1135, needKey: null }
+    { id: 'mv_d_left',  x: 150,  y: 1145, label: 'Далі ліворуч: Мега-Пляж Гандії', targetRoom: 'mega_beach',  targetX: 9080, targetY: 1145, needKey: null },
+    { id: 'mv_d_right', x: 9440, y: 1145, label: 'Далі праворуч: Мега-Школа',      targetRoom: 'mega_school', targetX: 340,  targetY: 1135, needKey: null }
   ];
 
   // Експортуємо всі 4 нові мега-локації!
@@ -593,7 +706,7 @@
     STAIR_PATHS: SCHOOL_STAIRS, HAZARDS: SCHOOL_HAZARDS, LEVERS: [], MOVING_NPCS: SCHOOL_NPCS,
     SECRETS: SCHOOL_SECRETS, STATIONS: SCHOOL_STATIONS, DOORS: SCHOOL_DOORS, INTERACT_PROPS: SCHOOL_PROPS,
     getBiomeAt: (x) => SCHOOL_BIOMES.find(b => x >= b.x1 && x < b.x2) || SCHOOL_BIOMES[SCHOOL_BIOMES.length - 1],
-    renderWorld: makeMegaRenderer(SCHOOL_ZONES, 'indoor', SCHOOL_PLATFORMS, SCHOOL_HAZARDS, SCHOOL_STATIONS)
+    renderWorld: makeMegaRenderer(SCHOOL_ZONES, 'indoor', SCHOOL_PLATFORMS, SCHOOL_HAZARDS, SCHOOL_STATIONS, 1135)
   };
 
   window.MEGA_CHACHI_DATA = {
@@ -601,7 +714,7 @@
     STAIR_PATHS: CHACHI_STAIRS, HAZARDS: CHACHI_HAZARDS, LEVERS: [], MOVING_NPCS: CHACHI_NPCS,
     SECRETS: CHACHI_SECRETS, STATIONS: CHACHI_STATIONS, DOORS: CHACHI_DOORS, INTERACT_PROPS: CHACHI_PROPS,
     getBiomeAt: (x) => CHACHI_BIOMES.find(b => x >= b.x1 && x < b.x2) || CHACHI_BIOMES[CHACHI_BIOMES.length - 1],
-    renderWorld: makeMegaRenderer(CHACHI_ZONES, 'indoor', CHACHI_PLATFORMS, CHACHI_HAZARDS, CHACHI_STATIONS)
+    renderWorld: makeMegaRenderer(CHACHI_ZONES, 'indoor', CHACHI_PLATFORMS, CHACHI_HAZARDS, CHACHI_STATIONS, 1135)
   };
 
   window.MEGA_BEACH_DATA = {
@@ -609,7 +722,7 @@
     STAIR_PATHS: BEACH_STAIRS, HAZARDS: BEACH_HAZARDS, LEVERS: [], MOVING_NPCS: BEACH_NPCS,
     SECRETS: BEACH_SECRETS, STATIONS: BEACH_STATIONS, DOORS: BEACH_DOORS, INTERACT_PROPS: BEACH_PROPS,
     getBiomeAt: (x) => BEACH_BIOMES.find(b => x >= b.x1 && x < b.x2) || BEACH_BIOMES[BEACH_BIOMES.length - 1],
-    renderWorld: makeMegaRenderer(BEACH_ZONES, 'outdoor', BEACH_PLATFORMS, BEACH_HAZARDS, BEACH_STATIONS)
+    renderWorld: makeMegaRenderer(BEACH_ZONES, 'beach', BEACH_PLATFORMS, BEACH_HAZARDS, BEACH_STATIONS, 1145)
   };
 
   window.MEGA_VALENCIA_DATA = {
@@ -617,6 +730,6 @@
     STAIR_PATHS: VAL_STAIRS, HAZARDS: VAL_HAZARDS, LEVERS: [], MOVING_NPCS: VAL_NPCS,
     SECRETS: VAL_SECRETS, STATIONS: VAL_STATIONS, DOORS: VAL_DOORS, INTERACT_PROPS: VAL_PROPS,
     getBiomeAt: (x) => VAL_BIOMES.find(b => x >= b.x1 && x < b.x2) || VAL_BIOMES[VAL_BIOMES.length - 1],
-    renderWorld: makeMegaRenderer(VAL_ZONES, 'indoor', VAL_PLATFORMS, VAL_HAZARDS, VAL_STATIONS)
+    renderWorld: makeMegaRenderer(VAL_ZONES, 'indoor', VAL_PLATFORMS, VAL_HAZARDS, VAL_STATIONS, 1145)
   };
 })();

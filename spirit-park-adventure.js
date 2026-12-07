@@ -179,8 +179,8 @@
   ];
 
   const DOORS = [
-    { id: 'pk_door_start', x: 140,   y: GROUND_Y, label: 'Повернутися у Віллу Гандії', targetRoom: 'villa', targetX: 1900, targetY: 1135, needKey: null },
-    { id: 'pk_door_end',   x: 14220, y: GROUND_Y, label: 'Вийти на Пляж Гандії', targetRoom: 'beach', targetX: 460, targetY: 1155, needKey: null }
+    { id: 'pk_door_start', x: 140,   y: GROUND_Y, label: 'Далі ліворуч: Мега-Школа Colegio Abecé', targetRoom: 'mega_school', targetX: 9080, targetY: 1135, needKey: null },
+    { id: 'pk_door_end',   x: 14220, y: GROUND_Y, label: 'Далі праворуч: Мега-Меркадона',          targetRoom: 'mercadona',   targetX: 340,  targetY: 1135, needKey: null }
   ];
 
   // Завантаження 6 мальованих панорам та вирізання 6 мальованих пропсів (3x2)
@@ -287,9 +287,17 @@
         ctx.fillStyle = '#1e293b';
         ctx.fillRect(zx, 0, ZONE_W, worldH);
       }
-      // Плавний перехід між зонами (без різких вертикальних швів!)
-      if (i > 0 && window.SPIRIT_WORLD_PROPS) {
-        window.SPIRIT_WORLD_PROPS.drawSmoothZoneSeam(ctx, zx, worldH, 'outdoor');
+    }
+    // Суцільна паркова доріжка та повнорозмірні садові арки між зонами!
+    if (window.SPIRIT_WORLD_PROPS) {
+      if (window.SPIRIT_WORLD_PROPS.drawContinuousWalkway) {
+        window.SPIRIT_WORLD_PROPS.drawContinuousWalkway(ctx, camX, viewW, worldH, GROUND_Y, 'park');
+      }
+      for (let i = 1; i < ZONE_SRCS.length; i++) {
+        const seamX = i * ZONE_W;
+        if (seamX > camX - 240 && seamX < camX + viewW + 240) {
+          window.SPIRIT_WORLD_PROPS.drawSmoothZoneSeam(ctx, seamX, worldH, 'park', GROUND_Y);
+        }
       }
     }
 

@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261207_1';
+  const ASSET_VER = '20261207_2';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -73,6 +73,7 @@
       this.nearPuzzle = null;
       this.activeProps = [];
       this.hurtCooldown = 0;
+      this.edgeTransitionCooldown = 0;
       this.dustTimer = 0;
       this.roomFade = { alpha: 0, phase: 'idle', title: '', onMid: null };
 
@@ -200,11 +201,15 @@
           .sp-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
           .sp-ico svg { width: 100%; height: 100%; display: block; }
 
-          .sp-hud-top {
-            position: absolute; top: 0; left: 0; right: 0; padding: 10px 14px 22px;
-            background: linear-gradient(180deg, rgba(11, 18, 32, 0.72) 0%, rgba(11, 18, 32, 0.25) 65%, rgba(11, 18, 32, 0) 100%);
-            display: flex; justify-content: space-between; align-items: center; gap: 8px;
+          .sp-top-stack {
+            position: absolute; top: 0; left: 0; right: 0; padding: 10px 14px 14px;
+            background: linear-gradient(180deg, rgba(11, 18, 32, 0.72) 0%, rgba(11, 18, 32, 0.25) 70%, rgba(11, 18, 32, 0) 100%);
+            display: flex; flex-direction: column; gap: 7px;
             pointer-events: none; z-index: 20;
+          }
+          .sp-hud-top {
+            display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+            pointer-events: none;
           }
           .sp-hud-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
           .sp-glass-pill {
@@ -225,13 +230,13 @@
           }
 
           #sp-objective-bar {
-            position: absolute; top: 50px; left: 14px;
-            background: linear-gradient(90deg, rgba(15, 23, 42, 0.65) 0%, rgba(15, 23, 42, 0.18) 84%, rgba(15, 23, 42, 0) 100%);
+            align-self: flex-start; pointer-events: auto;
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.25) 86%, rgba(15, 23, 42, 0) 100%);
             backdrop-filter: blur(6px); border-left: 2.5px solid #38bdf8;
             padding: 5px 18px 5px 10px; border-radius: 0 10px 10px 0;
-            color: rgba(248, 250, 252, 0.94); font-size: 0.77rem; font-weight: 700;
-            display: flex; align-items: center; gap: 7px; z-index: 18;
-            max-width: min(460px, 70vw); cursor: pointer;
+            color: rgba(248, 250, 252, 0.95); font-size: 0.77rem; font-weight: 700;
+            display: flex; align-items: center; gap: 7px;
+            max-width: min(520px, 78vw); cursor: pointer;
           }
 
           /* Кишенька знайдених ключів та предметів внизу по центру */
@@ -371,41 +376,43 @@
 
         <canvas id="spirit-2d-canvas"></canvas>
 
-        <div class="sp-hud-top">
-          <div class="sp-hud-row">
-            <div class="sp-glass-pill sp-glass-accent">
-              ${this.icon('pin', 15)}<span id="sp-room-title">Вілла Гандії</span>
+        <div class="sp-top-stack">
+          <div class="sp-hud-top">
+            <div class="sp-hud-row">
+              <div class="sp-glass-pill sp-glass-accent">
+                ${this.icon('pin', 15)}<span id="sp-room-title">Вілла Гандії</span>
+              </div>
+              <div class="sp-glass-pill">${this.icon('trophy', 15)}<span>Рів. <b id="sp-lvl-val">1</b></span></div>
+              <div class="sp-glass-pill">${this.icon('coin', 15)}<b id="sp-coins-val">40</b></div>
+              <div class="sp-glass-pill">${this.icon('star', 15)}<span><b id="sp-xp-val">0</b> XP</span></div>
+              <button class="sp-glass-pill sp-glass-btn" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Зібрані фрагменти Великої Карти Скарбів">
+                ${this.icon('key', 15)}<span>Карта: <b id="sp-shards-val">0/16</b></span>
+              </button>
             </div>
-            <div class="sp-glass-pill">${this.icon('trophy', 15)}<span>Рів. <b id="sp-lvl-val">1</b></span></div>
-            <div class="sp-glass-pill">${this.icon('coin', 15)}<b id="sp-coins-val">40</b></div>
-            <div class="sp-glass-pill">${this.icon('star', 15)}<span><b id="sp-xp-val">0</b> XP</span></div>
-            <button class="sp-glass-pill sp-glass-btn" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Зібрані фрагменти Великої Карти Скарбів">
-              ${this.icon('key', 15)}<span>Карта: <b id="sp-shards-val">0/16</b></span>
-            </button>
+
+            <div class="sp-hud-row">
+              <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleAtlasMap()">
+                ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">9</span>/11)</span>
+              </button>
+              <button class="sp-glass-pill sp-glass-btn" style="border-color:rgba(250,204,21,0.58); background:linear-gradient(135deg, rgba(202,138,4,0.42), rgba(217,119,6,0.22));" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')">
+                ${this.icon('trophy', 15)}<span>Подарунки</span>
+              </button>
+              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openQuestLog()">
+                ${this.icon('scroll', 15)}<span>Завдання (<span id="sp-quests-count">0</span>)</span>
+              </button>
+              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openWardrobeModal()">
+                ${this.icon('hanger', 15)}<span>Гардероб</span>
+              </button>
+              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.toggleCameraZoom()">
+                ${this.icon('camera', 15)}<span>Камера</span>
+              </button>
+              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.close()">${this.icon('close', 14)}</button>
+            </div>
           </div>
 
-          <div class="sp-hud-row">
-            <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleAtlasMap()">
-              ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">9</span>/11)</span>
-            </button>
-            <button class="sp-glass-pill sp-glass-btn" style="border-color:rgba(250,204,21,0.58); background:linear-gradient(135deg, rgba(202,138,4,0.42), rgba(217,119,6,0.22));" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')">
-              ${this.icon('trophy', 15)}<span>Подарунки</span>
-            </button>
-            <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openQuestLog()">
-              ${this.icon('scroll', 15)}<span>Завдання (<span id="sp-quests-count">0</span>)</span>
-            </button>
-            <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openWardrobeModal()">
-              ${this.icon('hanger', 15)}<span>Гардероб</span>
-            </button>
-            <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.toggleCameraZoom()">
-              ${this.icon('camera', 15)}<span>Камера</span>
-            </button>
-            <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.close()">${this.icon('close', 14)}</button>
+          <div id="sp-objective-bar" onclick="window.roblox3D.openQuestLog()">
+            ${this.icon('scroll', 14)}<span id="sp-quest-text">Поговори з Пекарем Пепе у Віллі...</span>
           </div>
-        </div>
-
-        <div id="sp-objective-bar" onclick="window.roblox3D.openQuestLog()">
-          ${this.icon('scroll', 14)}<span id="sp-quest-text">Поговори з Пекарем Пепе у Віллі...</span>
         </div>
 
         <div id="sp-toast"></div>
@@ -1406,6 +1413,23 @@
           }
         }
         if (!landed && this.player.y >= cfg.groundY) { this.player.y = cfg.groundY; this.player.vy = 0; this.player.onGround = true; }
+        else if (!landed && this.player.y < cfg.groundY) { this.player.onGround = false; }
+
+        // БЕЗШОВНИЙ АВТО-ПЕРЕХІД В ОДИН ВЕЛИКИЙ СУЦІЛЬНИЙ СВІТ (69,600px без тупиків!)
+        if (this.edgeTransitionCooldown > 0) this.edgeTransitionCooldown = Math.max(0, this.edgeTransitionCooldown - dt);
+        if (this.edgeTransitionCooldown <= 0 && (!this.roomFade || this.roomFade.phase === 'idle') && Math.abs(this.player.y - cfg.groundY) < 60) {
+          const rightDoor = (cfg.doors || []).find(d => d.x >= this.WORLD_W - 360 && !d.needKey && d.targetRoom);
+          const leftDoor  = (cfg.doors || []).find(d => d.x <= 360 && !d.needKey && d.targetRoom);
+          if (rightDoor && this.player.x >= this.WORLD_W - 120 && this.player.vx > 20) {
+            this.edgeTransitionCooldown = 1.6;
+            this.switchRoom(rightDoor.targetRoom, rightDoor.targetX, rightDoor.targetY, false);
+            return;
+          } else if (leftDoor && this.player.x <= 120 && this.player.vx < -20) {
+            this.edgeTransitionCooldown = 1.6;
+            this.switchRoom(leftDoor.targetRoom, leftDoor.targetX, leftDoor.targetY, false);
+            return;
+          }
+        }
       }
 
       // Бруно біжить слідом
@@ -1595,7 +1619,7 @@
 
       const scale = this.camera.zoomMode === 'wide'
         ? Math.min(sw / 2400, sh / WORLD_H)
-        : Math.max(sh / WORLD_H, sw / 1500);
+        : Math.max(sh / WORLD_H, sw / 2120);
 
       const viewW = sw / scale, viewH = sh / scale;
       const targetCamX = Math.max(0, Math.min(this.WORLD_W - viewW, this.player.x - viewW * 0.5));

@@ -221,8 +221,8 @@
   ];
 
   const DOORS = [
-    { id: 'mc_door_start', x: 180,   y: GROUND_Y, label: 'Вийти у Віллу Гандії',      targetRoom: 'villa',   targetX: 1900, targetY: 1135, needKey: null },
-    { id: 'mc_door_end',   x: 16580, y: GROUND_Y, label: 'Вийти у Мега-Парк Пригод', targetRoom: 'petpark', targetX: 320,  targetY: 1120, needKey: null }
+    { id: 'mc_door_start', x: 180,   y: GROUND_Y, label: 'Далі ліворуч: Мега-Парк Пригод', targetRoom: 'petpark',     targetX: 13840, targetY: 1120, needKey: null },
+    { id: 'mc_door_end',   x: 16580, y: GROUND_Y, label: 'Далі праворуч: Чачі Пірулі',     targetRoom: 'mega_chachi', targetX: 340,   targetY: 1135, needKey: null }
   ];
 
   const zoneImgs = [];
@@ -325,10 +325,13 @@
       else { ctx.fillStyle = '#1e293b'; ctx.fillRect(zx, 0, ZONE_W, worldH); }
     }
     if (window.SPIRIT_WORLD_PROPS) {
+      if (window.SPIRIT_WORLD_PROPS.drawContinuousWalkway) {
+        window.SPIRIT_WORLD_PROPS.drawContinuousWalkway(ctx, camX, viewW, worldH, GROUND_Y, 'indoor');
+      }
       for (let i = 1; i < ZONE_SRCS.length; i++) {
         const seamX = i * ZONE_W;
-        if (seamX > camX - 200 && seamX < camX + viewW + 200) {
-          window.SPIRIT_WORLD_PROPS.drawSmoothZoneSeam(ctx, seamX, worldH, 'indoor');
+        if (seamX > camX - 240 && seamX < camX + viewW + 240) {
+          window.SPIRIT_WORLD_PROPS.drawSmoothZoneSeam(ctx, seamX, worldH, 'indoor', GROUND_Y);
         }
       }
     }
