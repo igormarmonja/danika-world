@@ -578,4 +578,363 @@
   }
 
   window.SPIRIT_MUSIC_NOTES = new SpiritMusicNotes();
+
+  // ==========================================================================
+  // 3. ЛАКОНІЧНІ ІНТЕРАКТИВНІ ЕКСПОНАТИ (4 НОВІ КЛАСИ ШКОЛИ + МУЗЕЙ УКРАЇНИ!)
+  // Натискання прямо по намальованому предмету (0 рамок на фоні!) відкриває
+  // коротку захопливу історію + міні-запитання (+20 монет, +20 XP)!
+  // ==========================================================================
+  const EXHIBITS = {
+    mega_school: [
+      // --- КЛАС ЛІТЕРАТУРИ (Зона 5: x = 9600..12000) ---
+      {
+        id: 'ex_lit_prince', x1: 9880, x2: 10180, y1: 450, y2: 780,
+        category: 'Клас Літератури', title: 'Маленький Принц і Троянда',
+        story: 'Цей маленький золотоволосий хлопчик із казки Антуана де Сент-Екзюпері живе на крихітній планеті та щодня доглядає за своєю єдиною Трояндою.',
+        q: 'Що головне вчив Маленький Принц про дружбу?',
+        options: ['«Ми відповідаємо за тих, кого приручили»', '«Ніколи не читай книжок»', '«Ховайся від друзів»'],
+        correct: 0
+      },
+      {
+        id: 'ex_lit_rabbit', x1: 10810, x2: 11140, y1: 590, y2: 910,
+        category: 'Клас Літератури', title: 'Білий Кролик із «Аліси в Країні Див»',
+        story: 'Білий Кролик із кишеньковим годинником постійно поспішає і саме він привів маленьку Алісу у чарівну Країну Див!',
+        q: 'Що завжди тримає в лапках Білий Кролик?',
+        options: ['Кишеньковий годинник', 'Парасольку', 'Футбольний м’яч'],
+        correct: 0
+      },
+      {
+        id: 'ex_lit_castle', x1: 11540, x2: 11880, y1: 580, y2: 910,
+        category: 'Клас Літератури', title: 'Казковий Замок Літератури',
+        story: 'У казках різних народів світу добро, кмітливість і дружба завжди перемагають будь-які чари й драконів!',
+        q: 'Як називають коротку чарівну історію з вигаданими героями?',
+        options: ['Казка', 'Словник', 'Розклад'],
+        correct: 0
+      },
+      {
+        id: 'ex_lit_portraits', x1: 9820, x2: 11820, y1: 40, y2: 390,
+        category: 'Портрети Поетів', title: 'Галерея Великих Поетів і Письменників',
+        story: 'Поети складають вірші з красивою римою, а письменники створюють цілі світи, які живуть у книжках сотні років!',
+        q: 'Як називають автора, який пише вірші?',
+        options: ['Поет / Поетеса', 'Архітектор', 'Капітан'],
+        correct: 0
+      },
+      {
+        id: 'ex_lit_desk', x1: 11160, x2: 11540, y1: 760, y2: 1020,
+        category: 'Клас Літератури', title: 'Старовинна Книга та Перо',
+        story: 'Колись письменники писали не ручками й комп’ютерами, а справжнім гусячим пером, вмочуючи його в чорнильницю!',
+        q: 'Чим писали поети двісті років тому?',
+        options: ['Пером і чорнилом', 'Фломастером', 'Кремом'],
+        correct: 0
+      },
+      // --- СПОРТЗАЛ (Зона 6: x = 12000..14400) ---
+      {
+        id: 'ex_gym_trophies', x1: 13180, x2: 13520, y1: 600, y2: 810,
+        category: 'Спортзал', title: 'Полиця Шкільних Кубків',
+        story: 'Спорт робить серце сильним, спину рівною, а настрій — радісним! Спробуй також закинути м’яч у баскетбольне кільце поруч!',
+        q: 'Що допомагає спортсменам бути здоровими та швидкими?',
+        options: ['Щоденна зарядка, вода і рух', 'Сидіти весь день без руху', 'Їсти самі цукерки'],
+        correct: 0
+      },
+      // --- КЛАС МАТЕМАТИКИ (Зона 7: x = 14400..16800) ---
+      {
+        id: 'ex_math_abacus', x1: 14510, x2: 14840, y1: 580, y2: 960,
+        category: 'Клас Математики', title: 'Кольорова Дерев’яна Рахівниця',
+        story: 'Рахівниця — це найдавніший «калькулятор» людства! Кожен рядок має рівно 10 намистинок для швидкого рахунку.',
+        q: 'Якщо на 3 рядках по 10 намистинок, скільки їх разом?',
+        options: ['30 намистинок', '13 намистинок', '20 намистинок'],
+        correct: 0
+      },
+      {
+        id: 'ex_math_solids', x1: 14560, x2: 15020, y1: 260, y2: 590,
+        category: 'Геометрія', title: 'Об’ємні Геометричні Фігури',
+        story: 'На поличках стоять куб, піраміда, куля та циліндр — із таких фігур архітектори будують будинки, вежі й піраміди!',
+        q: 'Скільки квадратних граней має звичайний кубик?',
+        options: ['6 граней', '4 грані', '8 граней'],
+        correct: 0
+      },
+      {
+        id: 'ex_math_scale', x1: 15030, x2: 15380, y1: 610, y2: 890,
+        category: 'Клас Математики', title: 'Латунні Терези Рівноваги',
+        story: 'Терези показують рівність, як знак «=» у математиці: коли зліва і справа однакова вага — чаші стоять рівно!',
+        q: 'Зліва на терезах 7 кг + 5 кг. Скільки треба покласти справа для рівноваги?',
+        options: ['12 кг', '10 кг', '14 кг'],
+        correct: 0
+      },
+      {
+        id: 'ex_math_wheel', x1: 15880, x2: 16240, y1: 470, y2: 790,
+        category: 'Клас Математики', title: 'Веселкове Коло Дробів',
+        story: 'Коли ми ділимо піцу чи торт на рівні шматочки, ми користуємося дробами! Половина кола — це 1/2, а чверть — 1/4.',
+        q: 'Якщо розрізати піцу на 8 рівних шматочків і з’їсти половину, скільки шматочків ти з’їла?',
+        options: ['4 шматочки', '2 шматочки', '6 шматочків'],
+        correct: 0
+      },
+      // --- КЛАС БІОЛОГІЇ (Зона 8: x = 16800..19200) ---
+      {
+        id: 'ex_bio_micro', x1: 17120, x2: 17360, y1: 740, y2: 1020,
+        category: 'Клас Біології', title: 'Латунний Мікроскоп',
+        story: 'Крізь лінзи мікроскопа вчені бачать крихітні клітини листочків і мікроскопічний світ, невидимий для звичайного ока!',
+        q: 'Завдяки якому процесу зелені рослини створюють кисень на сонячному світлі?',
+        options: ['Фотосинтез', 'Магнетизм', 'Гравітація'],
+        correct: 0
+      },
+      {
+        id: 'ex_bio_aqua', x1: 17750, x2: 18250, y1: 520, y2: 790,
+        category: 'Клас Біології', title: 'Акваріум із Тропічними Рибками',
+        story: 'Риби дихають під водою за допомогою зябер, а водорості в акваріумі насичують воду киснем!',
+        q: 'Чим дихають рибки під водою?',
+        options: ['Зябрами', 'Крильцями', 'Вушками'],
+        correct: 0
+      },
+      {
+        id: 'ex_bio_butterflies', x1: 18300, x2: 18620, y1: 480, y2: 880,
+        category: 'Клас Біології', title: 'Колекція Метеликів Природи',
+        story: 'Кожен барвистий метелик проходить дивовижне перетворення: яйце → гусінь → лялечка → прекрасний метелик!',
+        q: 'Хто перетворюється на метелика всередині лялечки?',
+        options: ['Гусінь', 'Бджілка', 'Жабеня'],
+        correct: 0
+      }
+    ],
+
+    museum_ukraine: [
+      // --- ЗАЛА 1: ТРАДИЦІЇ ТА СИМВОЛИ (x = 0..2400) ---
+      {
+        id: 'ua_ex_tryzub', x1: 920, x2: 1480, y1: 110, y2: 460,
+        category: 'Символи України', title: 'Золотий Тризуб і Синьо-Жовтий Стяг',
+        story: 'Тризуб — тисячолітній родовий знак Князя Володимира Великого та Державний Герб України. У ньому зашифроване слово «ВОЛЯ»!',
+        q: 'Яке слово бачать у лініях українського Тризуба?',
+        options: ['ВОЛЯ', 'ЗИМА', 'МОРЕ'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_vyshyvanka', x1: 1030, x2: 1360, y1: 500, y2: 1030,
+        category: 'Традиції України', title: 'Українська Вишиванка',
+        story: 'Вишиванка — не просто святковий одяг, а справжній оберіг! Кожен візерунок має значення: ромби — достаток, квіти — краса, зірки — захист.',
+        q: 'Що символізує українська вишиванка з давніх часів?',
+        options: ['Оберіг, любов до роду й красу', 'Лише зимову куртку', 'Шкільний щоденник'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_pysanky', x1: 650, x2: 1010, y1: 600, y2: 1040,
+        category: 'Народне Мистецтво', title: 'Українські Писанки та Петриківський Посуд',
+        story: 'Писанки розписують бджолиним воском і фарбами навесні до Великодня. У світі є навіть найбільший у світі пам’ятник Писанці!',
+        q: 'До якого весняного свята в Україні традиційно розписують писанки?',
+        options: ['До Великодня', 'До Нового року', 'До першого вересня'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_bandura', x1: 1365, x2: 1560, y1: 700, y2: 1090, sound: 'bandura',
+        category: 'Музика України', title: 'Українська Бандура',
+        story: 'Бандура — ніжний багатоголосий струнний інструмент українських кобзарів! У великій бандурі може бути понад 55 струн.',
+        q: 'Як називали давніх українських музикантів, які грали на бандурі та кобзі?',
+        options: ['Кобзарі', 'Пірати', 'Лицарі'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_rushnyk', x1: 1565, x2: 1810, y1: 510, y2: 1030,
+        category: 'Традиції України', title: 'Вишитий Український Рушник',
+        story: 'Вишитим рушником в Україні прикрашають дім, зустрічають дорогих гостей із хлібом-сіллю та благословляють у щасливу дорогу!',
+        q: 'З чим за давньою українською традицією зустрічають гостей на вишитому рушнику?',
+        options: ['З хлібом і сіллю', 'З морозивом', 'З парасолькою'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_kalyna', x1: 1815, x2: 2370, y1: 720, y2: 1120,
+        category: 'Природа України', title: 'Соняшники та Червона Калина',
+        story: '«Без верби і калини нема України!» — каже народна мудрість. А золоті соняшники завжди повертають свої голівки до сонця.',
+        q: 'Які ягоди ростуть на калині — символі України?',
+        options: ['Яскраво-червоні грона', 'Сині ягоди', 'Жовті груші'],
+        correct: 0
+      },
+      // --- ЗАЛА 2: ГЕРОЇ, КОЗАКИ ТА КАЗКИ (x = 2400..4800) ---
+      {
+        id: 'ua_ex_shevchenko', x1: 2510, x2: 2840, y1: 310, y2: 750,
+        category: 'Видатні Українці', title: 'Тарас Шевченко — Великий Кобзар',
+        story: 'Тарас Шевченко — найвідоміший український поет і художник! Його збірка віршів «Кобзар» є майже в кожній українській родині.',
+        q: 'Як називається найвідоміша книга віршів Тараса Шевченка?',
+        options: ['«Кобзар»', '«Пінокіо»', '«Атлас»'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_lesya', x1: 2950, x2: 3280, y1: 200, y2: 590,
+        category: 'Видатні Українці', title: 'Леся Українка',
+        story: 'Леся Українка — геніальна українська поетеса, яка знала понад 10 мов і написала чарівну драму-казку «Лісова пісня» про Мавку!',
+        q: 'Яку відому казку про лісову Мавку написала Леся Українка?',
+        options: ['«Лісова пісня»', '«Червона Шапочка»', '«Попелюшка»'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_volodymyr', x1: 3390, x2: 3730, y1: 310, y2: 750,
+        category: 'Історія України', title: 'Князь Володимир Великий',
+        story: 'Князь Володимир Великий правив у стародавньому Києві понад тисячу років тому. Саме його золотий Тризуб став Гербом України!',
+        q: 'Яке місто було столицею Київської Русі за Князя Володимира?',
+        options: ['Київ', 'Мадрид', 'Рим'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_cossacks', x1: 2850, x2: 3680, y1: 600, y2: 1120,
+        category: 'Історія Козаків', title: 'Запорізька Чайка та Козацька Булава',
+        story: 'Запорізькі козаки були сміливими захисниками України! На швидких човнах «чайках» вони перепливали Чорне море, а гетьман тримав золоту булаву.',
+        q: 'Що було символом влади українського козацького гетьмана?',
+        options: ['Золота Булава', 'Чарівна паличка', 'Компас'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_fairytales', x1: 3860, x2: 4760, y1: 660, y2: 1120,
+        category: 'Українські Казки', title: 'Котигорошко, Мавка і Солом’яний Бичок',
+        story: 'Котигорошко виріс із горошинки й захистив сестричку від Змія, Мавка оберігає чарівний ліс, а Солом’яний бичок допомагає добрим дідусю й бабусі!',
+        q: 'З чого виріс могутній казковий богатир Котигорошко?',
+        options: ['Із чарівної горошинки', 'Із кавуна', 'Із горішка'],
+        correct: 0
+      },
+      // --- ЗАЛА 3: КАРПАТИ, ПЕТРИКІВКА ТА СКАРБИ (x = 4800..7200) ---
+      {
+        id: 'ua_ex_pich', x1: 4930, x2: 5440, y1: 340, y2: 1120,
+        category: 'Українська Хата', title: 'Піч із Петриківським Розписом',
+        story: 'Петриківський розпис — унікальне українське квіткове мистецтво, внесене до спадщини ЮНЕСКО! Колись майстрині малювали його пензликами з котячої шерсті й пальчиками.',
+        q: 'Які візерунки є головними у Петриківському розписі?',
+        options: ['Яскраві квіти, ягоди калини та пташки', 'Лише сірі квадрати', 'Цифри і букви'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_trembita', x1: 5560, x2: 6120, y1: 580, y2: 1120, sound: 'trembita',
+        category: 'Карпати', title: 'Карпатська Трембіта',
+        story: 'Трембіта — найдовший духовий музичний інструмент у світі (до 4 метрів!), зроблений зі смереки. Її голос чутно в Карпатських горах аж за 10 кілометрів!',
+        q: 'У яких українських горах звучить гучна трембіта?',
+        options: ['У Карпатах', 'У пустелі Сахара', 'В Антарктиді'],
+        correct: 0
+      },
+      {
+        id: 'ua_ex_vinok', x1: 6130, x2: 6430, y1: 500, y2: 1120,
+        category: 'Символи України', title: 'Український Квітковий Віночок',
+        story: 'Український віночок сплітають із 12 цілющих квітів — ромашок, маків, волошок і чорнобривців — та прикрашають кольоровими стрічками, що символізують сонце, небо й землю!',
+        q: 'Що прикрашає український дівочий віночок разом із квітами?',
+        options: ['Різнокольорові стрічки', 'Залізні ключі', 'Сніжинки'],
+        correct: 0
+      }
+    ]
+  };
+
+  class SpiritExhibitsModal {
+    constructor() {
+      this.isOpen = false;
+      this.solvedIds = {};
+      this.ensureDOM();
+    }
+
+    playInstrument(kind) {
+      if (!window.SPIRIT_MUSIC_NOTES) return;
+      if (kind === 'bandura') {
+        [293.66, 349.23, 440.00, 523.25, 587.33].forEach((f, i) => {
+          setTimeout(() => window.SPIRIT_MUSIC_NOTES.playTone(f, 0.75), i * 90);
+        });
+      } else if (kind === 'trembita') {
+        [196.00, 293.66, 392.00].forEach((f, i) => {
+          setTimeout(() => window.SPIRIT_MUSIC_NOTES.playTone(f, 0.95), i * 210);
+        });
+      }
+    }
+
+    ensureDOM() {
+      if (document.getElementById('sp-exhibit-overlay')) return;
+      const div = document.createElement('div');
+      div.id = 'sp-exhibit-overlay';
+      div.innerHTML = `
+        <style>
+          #sp-exhibit-overlay {
+            position: fixed; inset: 0; z-index: 100024;
+            background: rgba(6, 11, 24, 0.84);
+            display: none; align-items: center; justify-content: center; padding: 14px;
+            font-family: 'Nunito', -apple-system, sans-serif; color: #f8fafc;
+          }
+          .sp-ex-card {
+            background: linear-gradient(165deg, rgba(24, 34, 58, 0.98), rgba(11, 18, 32, 0.98));
+            border: 1.5px solid rgba(250, 204, 21, 0.55);
+            border-radius: 22px; max-width: 540px; width: 100%; max-height: 92vh; overflow-y: auto;
+            padding: 20px; box-shadow: 0 28px 72px rgba(0,0,0,0.75);
+          }
+          .sp-ex-opt {
+            display: block; width: 100%; text-align: left; padding: 11px 14px; margin: 7px 0;
+            border-radius: 12px; border: 1.5px solid rgba(255,255,255,0.22);
+            background: rgba(255,255,255,0.08); color: #f8fafc; font-weight: 800; font-size: 0.9rem; cursor: pointer;
+          }
+          .sp-ex-opt:hover { border-color: #fde047; background: rgba(56,189,248,0.22); }
+        </style>
+        <div class="sp-ex-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.12);">
+            <div>
+              <div id="sp-ex-cat" style="font-size:0.72rem; font-weight:900; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.05em;">Експонат</div>
+              <div id="sp-ex-title" style="font-size:1.1rem; font-weight:900; color:#fde047; margin-top:2px;">Назва</div>
+            </div>
+            <button style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);color:#fff;width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:900;" onclick="window.SPIRIT_EXHIBITS.close()">✕</button>
+          </div>
+          <div id="sp-ex-story" style="font-size:0.93rem; line-height:1.5; color:#e2e8f0; margin:12px 0 14px; padding:12px 14px; background:rgba(255,255,255,0.05); border-radius:12px; border-left:3px solid #fde047;"></div>
+          <div id="sp-ex-q" style="font-weight:900; font-size:0.95rem; color:#bae6fd; margin-bottom:8px;"></div>
+          <div id="sp-ex-opts"></div>
+          <div id="sp-ex-fb" style="min-height:22px; text-align:center; font-weight:800; font-size:0.86rem; margin-top:8px;"></div>
+        </div>
+      `;
+      document.body.appendChild(div);
+    }
+
+    findAt(roomId, wx, wy) {
+      const list = EXHIBITS[roomId] || [];
+      return list.find(e => wx >= e.x1 && wx <= e.x2 && wy >= e.y1 && wy <= e.y2) || null;
+    }
+
+    open(ex) {
+      if (!ex) return;
+      this.ensureDOM();
+      this.isOpen = true;
+      if (ex.sound) this.playInstrument(ex.sound);
+      else if (window.soundFX && window.soundFX.playSparkle) window.soundFX.playSparkle();
+
+      document.getElementById('sp-ex-cat').textContent = ex.category;
+      document.getElementById('sp-ex-title').textContent = ex.title;
+      document.getElementById('sp-ex-story').textContent = ex.story;
+      document.getElementById('sp-ex-q').textContent = ex.q;
+      const fb = document.getElementById('sp-ex-fb');
+      fb.textContent = '';
+
+      const indexed = ex.options.map((text, idx) => ({ text, isRight: idx === ex.correct })).sort(() => Math.random() - 0.5);
+      const optsEl = document.getElementById('sp-ex-opts');
+      optsEl.innerHTML = indexed.map((o, i) => `<button class="sp-ex-opt" data-ok="${o.isRight ? '1' : '0'}">${o.text}</button>`).join('');
+
+      optsEl.querySelectorAll('.sp-ex-opt').forEach(btn => {
+        btn.onclick = () => {
+          if (btn.dataset.ok === '1') {
+            const firstTime = !this.solvedIds[ex.id];
+            this.solvedIds[ex.id] = true;
+            if (firstTime && window.roblox3D) {
+              window.roblox3D.awardCoins(20);
+              window.roblox3D.awardXP(20);
+            }
+            if (window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.recordLearning) {
+              window.SPIRIT_REWARDS.recordLearning(ex.category, ex.title);
+            }
+            if (window.confetti) window.confetti({ particleCount: 60, spread: 70 });
+            if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
+            fb.style.color = '#4ade80';
+            fb.textContent = firstTime ? 'Молодець! Правильно! +20 монет і +20 XP!' : 'Чудово! Ти це вже знаєш на відмінно!';
+            setTimeout(() => this.close(), 1200);
+          } else {
+            btn.style.opacity = '0.35'; btn.disabled = true;
+            if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+            fb.style.color = '#fda4af';
+            fb.textContent = 'Спробуй інший варіант — відповідь є в історії вище!';
+          }
+        };
+      });
+
+      document.getElementById('sp-exhibit-overlay').style.display = 'flex';
+    }
+
+    close() {
+      this.isOpen = false;
+      const ov = document.getElementById('sp-exhibit-overlay');
+      if (ov) ov.style.display = 'none';
+    }
+  }
+
+  window.SPIRIT_EXHIBITS = new SpiritExhibitsModal();
 })();

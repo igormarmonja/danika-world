@@ -235,10 +235,24 @@
       const m = window.MEGA_SCHOOL_DATA;
       if (!m) return null;
       return {
-        id: 'mega_school', name: 'Мега-Школа Colegio Abecé', shortName: 'Мега-Школа',
+        id: 'mega_school', name: 'Мега-Школа Colegio Abecé (8 класів)', shortName: 'Мега-Школа',
         isMegaPark: true, megaDataKey: 'MEGA_SCHOOL_DATA', worldW: m.WORLD_W,
         unlockedByDefault: true, unlockReq: null, mapNode: { x: 24, y: 26 },
         bgSrc: 'assets/characters/pixar/school_z1_yard.jpg',
+        groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
+        hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
+        secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
+      };
+    })(),
+
+    museum_ukraine: (function () {
+      const m = window.MUSEUM_UKRAINE_DATA;
+      if (!m) return null;
+      return {
+        id: 'museum_ukraine', name: 'Музей України: Традиції, Герої та Карпати', shortName: 'Музей України',
+        isMegaPark: true, megaDataKey: 'MUSEUM_UKRAINE_DATA', worldW: m.WORLD_W,
+        unlockedByDefault: true, unlockReq: null, mapNode: { x: 40, y: 18 },
+        bgSrc: 'assets/characters/pixar/ukraine_z1_traditions.jpg',
         groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
         hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
         secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
@@ -474,6 +488,10 @@
     ['villa', 'mercadona'],
     ['villa', 'beach'],
     ['mega_school', 'academy'],
+    ['mega_school', 'museum_ukraine'],
+    ['museum_ukraine', 'academy'],
+    ['museum_ukraine', 'mega_chachi'],
+    ['museum_ukraine', 'hotel'],
     ['mega_school', 'mercadona'],
     ['mega_school', 'mega_chachi'],
     ['mercadona', 'mega_chachi'],
@@ -498,6 +516,8 @@
     { id: 'q_mschool_2', room: 'mega_school', title: 'Мега-Школа: Задача Вчителя Матео на 2-му поверсі Бібліотеки', coins: 45, xp: 60 },
     { id: 'q_mschool_3', room: 'mega_school', title: 'Мега-Школа: Загадка Космосу Лукаса в Лабораторії', coins: 50, xp: 65 },
     { id: 'q_mschool_4', room: 'mega_school', title: 'Мега-Школа: Музична загадка Хлої на Театральній Сцені', coins: 75, xp: 90 },
+    { id: 'q_mua_1', room: 'museum_ukraine', title: 'Музей України: Загадка Пані Олени про Золотий Тризуб', coins: 45, xp: 55 },
+    { id: 'q_mua_2', room: 'museum_ukraine', title: 'Музей України: Історія Козака Матео про козацьку Чайку', coins: 55, xp: 70 },
     { id: 'q_mchachi_1', room: 'mega_chachi', title: 'Чачі Пірулі: Веселкова англійська Ніколь біля басейну кульок', coins: 40, xp: 50 },
     { id: 'q_mchachi_2', room: 'mega_chachi', title: 'Чачі Пірулі: Загадка Лео на 2-му поверсі Форту', coins: 50, xp: 60 },
     { id: 'q_mchachi_3', room: 'mega_chachi', title: 'Чачі Пірулі: Святкова загадка Ніко біля гірок', coins: 75, xp: 90 },

@@ -12,7 +12,7 @@
 
 (function () {
   const ZONE_W = 2400;
-  const VER = '20261207_3';
+  const VER = '20261208_1';
 
   // --------------------------------------------------------------------------
   // 1. СПІЛЬНИЙ РУШІЙ МАЛЬОВАНИХ ІНТЕРАКТИВНИХ ПРЕДМЕТІВ ТА ПЛАВНИХ СТИКІВ
@@ -375,26 +375,35 @@
   }
 
   // ==========================================================================
-  // НОВА ЛОКАЦІЯ №1: МЕГА-ШКОЛА COLEGIO ABECÉ (4 НОВІ МАЛЬОВАНІ ЗОНИ = 9,600px)
+  // ЛОКАЦІЯ №1: МЕГА-ШКОЛА COLEGIO ABECÉ (8 НОВИХ МАЛЬОВАНИХ ЗАЛІВ = 19,200px!)
   // ==========================================================================
   const SCHOOL_ZONES = [
     'assets/characters/pixar/school_z1_yard.jpg',
     'assets/characters/pixar/school_z2_class.jpg',
     'assets/characters/pixar/school_z3_science.jpg',
-    'assets/characters/pixar/school_z4_stage.jpg'
+    'assets/characters/pixar/school_z4_stage.jpg',
+    'assets/characters/pixar/school_z5_literature.jpg',
+    'assets/characters/pixar/school_z6_gym.jpg',
+    'assets/characters/pixar/school_z7_math.jpg',
+    'assets/characters/pixar/school_z8_biology.jpg'
   ];
   const SCHOOL_BIOMES = [
-    { x1: 0,    x2: 2400, name: '1/4 • Шкільний Двір Colegio Abecé' },
-    { x1: 2400, x2: 4800, name: '2/4 • Клас та Бібліотека на 2-му поверсі' },
-    { x1: 4800, x2: 7200, name: '3/4 • Лабораторія Науки та Космосу' },
-    { x1: 7200, x2: 9600, name: '4/4 • Їдальня та Театральна Сцена' }
+    { x1: 0,     x2: 2400,  name: '1/8 • Шкільний Двір Colegio Abecé' },
+    { x1: 2400,  x2: 4800,  name: '2/8 • Клас (Дошка) та Бібліотека 2-го поверху' },
+    { x1: 4800,  x2: 7200,  name: '3/8 • Лабораторія Науки та Глобус' },
+    { x1: 7200,  x2: 9600,  name: '4/8 • Їдальня та Театральна Сцена (Партитура)' },
+    { x1: 9600,  x2: 12000, name: '5/8 • Клас Літератури, Поетів та Казок' },
+    { x1: 12000, x2: 14400, name: '6/8 • Шкільний Спортзал та Баскетбол' },
+    { x1: 14400, x2: 16800, name: '7/8 • Клас Математики та Геометрії' },
+    { x1: 16800, x2: 19200, name: '8/8 • Клас Біології, Акваріуму та Природи' }
   ];
   const SCHOOL_PLATFORMS = [
     // 2-й поверх бібліотечного балкона у school_z2_class.jpg!
     { x1: 2400 + 60, x2: 2400 + 1480, y: 540, invisible: true },
     // Батути
-    { x1: 1480, x2: 1600, y: 1065, isTrampoline: true, style: 'cushion' },
-    { x1: 5980, x2: 6100, y: 1065, isTrampoline: true, style: 'cushion' }
+    { x1: 1480,  x2: 1600,  y: 1065, isTrampoline: true, style: 'cushion' },
+    { x1: 5980,  x2: 6100,  y: 1065, isTrampoline: true, style: 'cushion' },
+    { x1: 12780, x2: 12920, y: 1065, isTrampoline: true, style: 'cushion' }
   ];
   const SCHOOL_STAIRS = [
     // Точні прямі діагональні сходи вгору-вліво у school_z2_class.jpg!
@@ -413,8 +422,9 @@
     { id: 'sp_vend_1', type: 'vending',  x: 3420, y: 1135, label: 'Автомат шкільних наліпок' },
     { id: 'sp_fnt_1',  type: 'fountain', x: 5060, y: 1135, label: 'Кришталевий фонтан науки' },
     { id: 'sp_ball_2', type: 'ball',     x: 6620, y: 1135, label: 'Космічний м’яч-планета' },
-    { id: 'sp_bln_1',  type: 'balloons', x: 8320, y: 950,  label: 'Святкові кульки біля сцени' },
-    { id: 'sp_bell_2', type: 'bell',     x: 8820, y: 920,  label: 'Театральний дзвінок вистави!' }
+    { id: 'sp_bln_1',    type: 'balloons', x: 8320,  y: 950,  label: 'Святкові кульки біля сцени' },
+    { id: 'sp_ball_gym', type: 'ball',     x: 13320, y: 1135, label: 'Баскетбольний м’яч спортзалу (кинь у кільце!)' },
+    { id: 'sp_gift_bio', type: 'stargift', x: 17560, y: 1135, label: 'Ботанічний сюрприз біології' }
   ];
   const SCHOOL_NPCS = [
     {
@@ -459,18 +469,16 @@
     }
   ];
   const SCHOOL_STATIONS = [
-    { id: 'sch_grand_chest', x: 9160, y: 1135, title: 'Золота Скриня Відмінниці', prompt: 'Відкрити Скарб Школи (+100 монет)', chestId: 'ch_megaschool', bonus: 100 }
+    { id: 'sch_grand_chest', x: 18660, y: 1135, title: 'Золота Скриня Відмінниці', prompt: 'Відкрити Скарб Школи (+120 монет)', chestId: 'ch_megaschool', bonus: 120 }
   ];
   const SCHOOL_SECRETS = [
     { id: 'ms_h1', x: 340,         y: 860, invisible: true, enWord: 'School Arch',   label: 'Шкільна арка (School Arch)',     coins: 30, xp: 25 },
-    { id: 'ms_h2', x: 2400 + 680,  y: 840, invisible: true, enWord: 'Chalkboard',    label: 'Шкільна дошка (Chalkboard)',     coins: 35, xp: 25 },
     { id: 'ms_h3', x: 2400 + 1120, y: 460, invisible: true, enWord: 'Fairy Lights',  label: 'Гірлянда бібліотеки (Lights)',   coins: 35, xp: 30 },
-    { id: 'ms_h4', x: 4800 + 1150, y: 460, invisible: true, enWord: 'Solar System',  label: 'Сонячна система (Solar System)', coins: 40, xp: 35 },
-    { id: 'ms_h5', x: 7200 + 1780, y: 900, invisible: true, enWord: 'Grand Piano',   label: 'Шкільний рояль (Grand Piano)',   coins: 45, xp: 35 }
+    { id: 'ms_h4', x: 4800 + 1150, y: 460, invisible: true, enWord: 'Solar System',  label: 'Сонячна система (Solar System)', coins: 40, xp: 35 }
   ];
   const SCHOOL_DOORS = [
-    { id: 'sch_d_left',  x: 150,  y: 1135, label: 'Далі ліворуч: ТЦ Ла Віталь і Валенсія', targetRoom: 'mega_valencia', targetX: 9120, targetY: 1145, needKey: null },
-    { id: 'sch_d_right', x: 9440, y: 1135, label: 'Далі праворуч: Мега-Парк Гандії',       targetRoom: 'petpark',       targetX: 340,  targetY: 1120, needKey: null }
+    { id: 'sch_d_left',  x: 150,   y: 1135, label: 'Далі ліворуч: ТЦ Ла Віталь і Валенсія', targetRoom: 'mega_valencia',  targetX: 9120, targetY: 1145, needKey: null },
+    { id: 'sch_d_right', x: 19040, y: 1135, label: 'Далі праворуч: Музей України',          targetRoom: 'museum_ukraine', targetX: 340,  targetY: 1135, needKey: null }
   ];
 
   // ==========================================================================
@@ -709,13 +717,66 @@
     { id: 'mv_d_right', x: 9440, y: 1145, label: 'Далі праворуч: Мега-Школа',      targetRoom: 'mega_school', targetX: 340,  targetY: 1135, needKey: null }
   ];
 
-  // Експортуємо всі 4 нові мега-локації!
+  // ==========================================================================
+  // НОВА ЛОКАЦІЯ №5: МУЗЕЙ УКРАЇНИ (3 ВЕЛИЧНІ МАЛЬОВАНІ ЗАЛИ = 7,200px!)
+  // Традиції, символи, вишиванка, писанки, бандура, Тарас Шевченко, Леся Українка,
+  // козацька чайка й булава, Котигорошко, Мавка, Карпати та Петриківка!
+  // ==========================================================================
+  const UA_ZONES = [
+    'assets/characters/pixar/ukraine_z1_traditions.jpg',
+    'assets/characters/pixar/ukraine_z2_heroes.jpg',
+    'assets/characters/pixar/ukraine_z3_carpathians.jpg'
+  ];
+  const UA_BIOMES = [
+    { x1: 0,    x2: 2400, name: '1/3 • Музей України: Зала Традицій та Символів' },
+    { x1: 2400, x2: 4800, name: '2/3 • Музей України: Герої, Козаки та Казки' },
+    { x1: 4800, x2: 7200, name: '3/3 • Музей України: Карпати та Петриківка' }
+  ];
+  const UA_NPCS = [
+    {
+      id: 'ua_npc_1', name: 'Пані Олена', role: 'Екскурсовод Музею України',
+      sprite: 'assets/characters/char_park_sofia.png',
+      x: 560, y: 1135, patrolMin: 380, patrolMax: 740, speed: 58, facing: 1,
+      questId: 'q_mua_1', isPuzzle: true, enSpeak: 'Ukraine and Vyshyvanka',
+      puzzle: { q: 'Музей України: Який головний державний символ України сяє золотом у центрі цієї зали?', options: ['Тризуб (Герб України)', 'Корона короля', 'Морський якір'], correct: 0 },
+      rewardCoins: 45, rewardXp: 55,
+      dialogBefore: 'Вітаю у Музеї України, Даніко! Натискай прямо на експонати — на Тризуб, Вишиванку, Бандуру, Писанки, портрети Шевченка й Лесі Українки, Мавку та Карпатську Трембіту, щоб дізнатися їхні історії! Готова до першої загадки?',
+      dialogAfter: 'Молодець! Прогуляйся всіма трьома залами та збери 4 фрагменти Карти України!'
+    },
+    {
+      id: 'ua_npc_2', name: 'Козак Матео', role: 'Хранитель Історії',
+      sprite: 'assets/characters/char_school_mateo.png',
+      x: 3320, y: 1135, patrolMin: 3060, patrolMax: 3580, speed: 56, facing: -1,
+      questId: 'q_mua_2', isPuzzle: true, enSpeak: 'Cossacks and Kyiv',
+      puzzle: { q: 'Історія Козаків: Як називався швидкий дерев’яний човен запорізьких козаків у вітрині поруч?', options: ['Чайка', 'Гондола', 'Фрегат'], correct: 0 },
+      rewardCoins: 55, rewardXp: 70,
+      dialogBefore: 'Здоровенькі були! У цій залі зібрані портрети видатних українців і герої народних казок. Знаєш, як звався знаменитий козацький човен?',
+      dialogAfter: 'Славна відповідь! Далі праворуч — затишна Зала Карпат, Петриківської печі та Золотої Скрині!'
+    }
+  ];
+  const UA_STATIONS = [
+    { id: 'ua_grand_chest', x: 6740, y: 1135, title: 'Золота Скриня України', prompt: 'Відкрити Скарб Музею України (+130 монет)', chestId: 'ch_museum_ua', bonus: 130 }
+  ];
+  const UA_DOORS = [
+    { id: 'ua_d_left',  x: 150,  y: 1135, label: 'Далі ліворуч: Мега-Школа (8 класів)', targetRoom: 'mega_school', targetX: 18680, targetY: 1135, needKey: null },
+    { id: 'ua_d_right', x: 7040, y: 1135, label: 'Далі праворуч: Мега-Парк Гандії',     targetRoom: 'petpark',     targetX: 340,   targetY: 1120, needKey: null }
+  ];
+
+  // Експортуємо всі мега-локації!
   window.MEGA_SCHOOL_DATA = {
-    WORLD_W: 9600, GROUND_Y: 1135, BIOMES: SCHOOL_BIOMES, PLATFORMS: SCHOOL_PLATFORMS,
+    WORLD_W: 19200, GROUND_Y: 1135, BIOMES: SCHOOL_BIOMES, PLATFORMS: SCHOOL_PLATFORMS,
     STAIR_PATHS: SCHOOL_STAIRS, HAZARDS: SCHOOL_HAZARDS, LEVERS: [], MOVING_NPCS: SCHOOL_NPCS,
     SECRETS: SCHOOL_SECRETS, STATIONS: SCHOOL_STATIONS, DOORS: SCHOOL_DOORS, INTERACT_PROPS: SCHOOL_PROPS,
     getBiomeAt: (x) => SCHOOL_BIOMES.find(b => x >= b.x1 && x < b.x2) || SCHOOL_BIOMES[SCHOOL_BIOMES.length - 1],
     renderWorld: makeMegaRenderer(SCHOOL_ZONES, 'indoor', SCHOOL_PLATFORMS, SCHOOL_HAZARDS, SCHOOL_STATIONS, 1135)
+  };
+
+  window.MUSEUM_UKRAINE_DATA = {
+    WORLD_W: 7200, GROUND_Y: 1135, BIOMES: UA_BIOMES, PLATFORMS: [],
+    STAIR_PATHS: [], HAZARDS: [], LEVERS: [], MOVING_NPCS: UA_NPCS,
+    SECRETS: [], STATIONS: UA_STATIONS, DOORS: UA_DOORS, INTERACT_PROPS: [],
+    getBiomeAt: (x) => UA_BIOMES.find(b => x >= b.x1 && x < b.x2) || UA_BIOMES[UA_BIOMES.length - 1],
+    renderWorld: makeMegaRenderer(UA_ZONES, 'indoor', [], [], UA_STATIONS, 1135)
   };
 
   window.MEGA_CHACHI_DATA = {

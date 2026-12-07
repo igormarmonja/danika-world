@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261207_6';
+  const ASSET_VER = '20261208_1';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -107,7 +107,7 @@
         coins: 40,
         xp: 0,
         level: 1,
-        unlockedRooms: ['mega_school', 'mega_chachi', 'mega_beach', 'mega_valencia', 'mercadona', 'petpark', 'villa', 'academy', 'beach'],
+        unlockedRooms: ['mega_school', 'museum_ukraine', 'mega_chachi', 'mega_beach', 'mega_valencia', 'mercadona', 'petpark', 'villa', 'academy', 'beach'],
         unlockedOutfits: ['gandia_polo'],
         unlockedBrunoSkins: ['custom_bruno'],
         completedQuests: [],
@@ -395,7 +395,7 @@
 
             <div class="sp-hud-row">
               <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleAtlasMap()">
-                ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">9</span>/11)</span>
+                ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">10</span>/12)</span>
               </button>
               <button class="sp-glass-pill sp-glass-btn" style="border-color:rgba(250,204,21,0.58); background:linear-gradient(135deg, rgba(202,138,4,0.42), rgba(217,119,6,0.22));" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')">
                 ${this.icon('trophy', 15)}<span>Подарунки</span>
@@ -687,7 +687,9 @@
 
     getActiveBasketballHoop() {
       if (this.currentRoom === 'mega_school') {
-        return { x: 1956, y: 565, rimRadius: 56, netBottomY: 650 };
+        const yardHoop = { x: 1956,  y: 565, rimRadius: 56, netBottomY: 650 };
+        const gymHoop  = { x: 13855, y: 610, rimRadius: 56, netBottomY: 695 };
+        return Math.abs(this.player.x - gymHoop.x) < Math.abs(this.player.x - yardHoop.x) ? gymHoop : yardHoop;
       }
       return null;
     }
@@ -1390,7 +1392,8 @@
         const modalPaused = Boolean(
           (window.SPIRIT_CHALKBOARD && window.SPIRIT_CHALKBOARD.isOpen) ||
           (window.SPIRIT_GLOBE && window.SPIRIT_GLOBE.isOpen) ||
-          (window.SPIRIT_MUSIC_NOTES && window.SPIRIT_MUSIC_NOTES.isOpen)
+          (window.SPIRIT_MUSIC_NOTES && window.SPIRIT_MUSIC_NOTES.isOpen) ||
+          (window.SPIRIT_EXHIBITS && window.SPIRIT_EXHIBITS.isOpen)
         );
         if (!modalPaused) {
           this.update(dt);
@@ -2337,6 +2340,15 @@
             if (window.SPIRIT_MUSIC_NOTES && ((wx >= 8700 && wx <= 8965 && wy >= 715 && wy <= 1040) || (wx >= 8965 && wx <= 9335 && wy >= 630 && wy <= 1020))) {
               this.spawnSparkleBurst(wx, wy, '#fde047', 18);
               window.SPIRIT_MUSIC_NOTES.open();
+              return;
+            }
+          }
+          // 4) Лаконічні інтерактивні експонати на фоні (Класи Літератури, Спорту, Математики, Біології + Музей України!)
+          if (window.SPIRIT_EXHIBITS) {
+            const ex = window.SPIRIT_EXHIBITS.findAt(this.currentRoom, wx, wy);
+            if (ex) {
+              this.spawnSparkleBurst(wx, wy, '#fde047', 16);
+              window.SPIRIT_EXHIBITS.open(ex);
               return;
             }
           }

@@ -179,8 +179,8 @@
   ];
 
   const DOORS = [
-    { id: 'pk_door_start', x: 140,   y: GROUND_Y, label: 'Далі ліворуч: Мега-Школа Colegio Abecé', targetRoom: 'mega_school', targetX: 9080, targetY: 1135, needKey: null },
-    { id: 'pk_door_end',   x: 14220, y: GROUND_Y, label: 'Далі праворуч: Мега-Меркадона',          targetRoom: 'mercadona',   targetX: 340,  targetY: 1135, needKey: null }
+    { id: 'pk_door_start', x: 140,   y: GROUND_Y, label: 'Далі ліворуч: Музей України',    targetRoom: 'museum_ukraine', targetX: 6700, targetY: 1135, needKey: null },
+    { id: 'pk_door_end',   x: 14220, y: GROUND_Y, label: 'Далі праворуч: Мега-Меркадона',  targetRoom: 'mercadona',      targetX: 340,  targetY: 1135, needKey: null }
   ];
 
   // Завантаження 6 мальованих панорам та вирізання 6 мальованих пропсів (3x2)
