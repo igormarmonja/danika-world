@@ -12,7 +12,7 @@
 
 (function () {
   const ZONE_W = 2400;
-  const VER = '20261206_1';
+  const VER = '20261207_1';
 
   // --------------------------------------------------------------------------
   // 1. СПІЛЬНИЙ РУШІЙ МАЛЬОВАНИХ ІНТЕРАКТИВНИХ ПРЕДМЕТІВ ТА ПЛАВНИХ СТИКІВ
@@ -91,6 +91,24 @@
         propSprites[k] = cutWhiteBg(mSheet, (idx % 3) / 3, Math.floor(idx / 3) / 2, 1 / 3, 0.5);
       });
     };
+    const pzSheet = new Image();
+    pzSheet.crossOrigin = 'anonymous';
+    pzSheet.src = 'assets/characters/pixar/puzzle_artifacts_sheet.jpg?v=' + VER;
+    pzSheet.onload = () => {
+      const keys = ['pz_safe', 'pz_board', 'pz_alchemy', 'pz_clock', 'pz_lectern', 'pz_vault'];
+      keys.forEach((k, idx) => {
+        propSprites[k] = cutWhiteBg(pzSheet, (idx % 3) / 3, Math.floor(idx / 3) / 2, 1 / 3, 0.5);
+      });
+    };
+  }
+
+  function getPuzzleSprite(kind) {
+    ensureSharedProps();
+    if (kind === 'safe_dial') return propSprites.pz_safe;
+    if (kind === 'word_builder') return propSprites.pz_board;
+    if (kind === 'science_mix') return propSprites.pz_alchemy;
+    if (kind === 'clock_set') return propSprites.pz_clock;
+    return propSprites.pz_lectern;
   }
 
   // Плавний архітектурно-світловий перехід між зонами (прибирає будь-який різкий стик!)
@@ -172,6 +190,7 @@
   window.SPIRIT_WORLD_PROPS = {
     ensureSharedProps,
     propSprites,
+    getPuzzleSprite,
     drawSmoothZoneSeam,
     drawWorldProp,
     renderInteractiveProps
@@ -222,11 +241,11 @@
         drawWorldProp(ctx, sp, hz.x, hz.y + 6, 118, 98);
       });
 
-      // Фінальна скриня/кошик
+      // Фінальне Золоте Сховище Рівня (мальована 4-діамантова скриня!)
       (stations || []).forEach(st => {
         if (!st.chestId) return;
         if (st.x < camX - 150 || st.x > camX + viewW + 150) return;
-        drawWorldProp(ctx, propSprites.chest || propSprites.basket, st.x, st.y + 6, 132, 114);
+        drawWorldProp(ctx, propSprites.pz_vault || propSprites.chest || propSprites.basket, st.x, st.y + 8, 152, 134);
       });
 
       // Багаті інтерактивні предмети (м'ячики, дзвоники, кульки, подарунки, автомати, фонтани!)
@@ -338,14 +357,14 @@
   const CHACHI_ZONES = [
     'assets/characters/pixar/chachi_z1_ballpit.jpg',
     'assets/characters/pixar/chachi_z2_castle.jpg',
-    'assets/locations/loc_chachi_arcade.jpg',
-    'assets/locations/loc_chachi_inflatable.jpg'
+    'assets/characters/pixar/chachi_z3_arcade.jpg',
+    'assets/characters/pixar/chachi_z4_stage.jpg'
   ];
   const CHACHI_BIOMES = [
     { x1: 0,    x2: 2400, name: '1/4 • Веселковий Вхід та Басейн Кульок' },
     { x1: 2400, x2: 4800, name: '2/4 • Батут-Замок та 2-й Поверх Форту' },
     { x1: 4800, x2: 7200, name: '3/4 • Зала Ігрових Автоматів і Призів' },
-    { x1: 7200, x2: 9600, name: '4/4 • Гігантські Гірки та Сюрпризи' }
+    { x1: 7200, x2: 9600, name: '4/4 • Святкова Сцена та Королівський Приз' }
   ];
   const CHACHI_PLATFORMS = [
     // 2-й поверх з подушками та гірляндами у chachi_z2_castle.jpg!
@@ -419,27 +438,29 @@
   ];
 
   // ==========================================================================
-  // НОВА ЛОКАЦІЯ №3: МЕГА-ПЛЯЖ ГАНДІЇ ТА ПРИЧАЛ ЯХТ (4 ЗОНИ = 9,600px)
+  // НОВА ЛОКАЦІЯ №3: МЕГА-ПЛЯЖ ГАНДІЇ ТА БУХТА ПІРАТІВ (4 НОВІ МАЛЬОВАНІ ЗОНИ = 9,600px)
   // ==========================================================================
   const BEACH_ZONES = [
-    'assets/characters/pixar/spirit_room3_beach.jpg',
-    'assets/locations/loc_beach_cafe.jpg',
-    'assets/locations/loc_beach_waterpark.jpg',
-    'assets/locations/loc_beach_yacht.jpg'
+    'assets/characters/pixar/beach_z1_boardwalk.jpg',
+    'assets/characters/pixar/beach_z2_lighthouse.jpg',
+    'assets/characters/pixar/beach_z3_aquapark.jpg',
+    'assets/characters/pixar/beach_z4_pirate_cove.jpg'
   ];
   const BEACH_BIOMES = [
-    { x1: 0,    x2: 2400, name: '1/4 • Золотий Пляж та Маяк Гандії' },
-    { x1: 2400, x2: 4800, name: '2/4 • Пляжне Кафе під Пальмами' },
-    { x1: 4800, x2: 7200, name: '3/4 • Аквапарк на Воді та Гірки' },
-    { x1: 7200, x2: 9600, name: '4/4 • Причал Білосніжної Яхти' }
+    { x1: 0,    x2: 2400, name: '1/4 • Сонячна Набережна та Кіоск Морозива' },
+    { x1: 2400, x2: 4800, name: '2/4 • Маяк Гандії та 2-й Поверх Оглядового Пірсу' },
+    { x1: 4800, x2: 7200, name: '3/4 • Середземноморський Аквапарк і Гірки' },
+    { x1: 7200, x2: 9600, name: '4/4 • Бухта Піратів, Корабель і Печера Скарбів' }
   ];
   const BEACH_PLATFORMS = [
-    { x1: 380, x2: 1280, y: 520, invisible: true },
+    // 2-й поверх оглядового балкона Маяка у beach_z2_lighthouse.jpg (Зона 2)!
+    { x1: 2400 + 165, x2: 2400 + 1195, y: 547, invisible: true },
     { x1: 3120, x2: 3240, y: 1070, isTrampoline: true, style: 'mushroom' },
     { x1: 5820, x2: 5940, y: 1070, isTrampoline: true, style: 'cushion' }
   ];
   const BEACH_STAIRS = [
-    { id: 'mb_st_lh', points: [{ x: 1690, y: 1145 }, { x: 930, y: 520 }] }
+    // Точні прямі діагональні сходи вгору-вліво у beach_z2_lighthouse.jpg!
+    { id: 'mb_st_lh', points: [{ x: 2400 + 1895, y: 1145 }, { x: 2400 + 1175, y: 547 }] }
   ];
   const BEACH_HAZARDS = [
     { id: 'bhz_1', type: 'trash',   x: 2920, y: 1145, w: 94,  cleanable: true, label: 'Прибрати пляж від пластику (+10 монет)' },
@@ -447,8 +468,8 @@
     { id: 'bhz_3', type: 'juice',   x: 7940, y: 1145, w: 96,  cleanable: true, label: 'Витерти коктейль на причалі (+10 монет)' }
   ];
   const BEACH_PROPS = [
-    { id: 'bp_ball_1', type: 'ball',     x: 1180, y: 1145, label: 'Пляжний м’яч!' },
-    { id: 'bp_bell_1', type: 'bell',     x: 680,  y: 380,  label: 'Дзвін Маяка Гандії!' },
+    { id: 'bp_ball_1', type: 'ball',     x: 1080, y: 1145, label: 'Пляжний м’яч!' },
+    { id: 'bp_bell_1', type: 'bell',     x: 2400 + 480, y: 410, label: 'Дзвін Маяка Гандії!' },
     { id: 'bp_fnt_1',  type: 'fountain', x: 3560, y: 1145, label: 'Освіжаючий пляжний фонтан' },
     { id: 'bp_vend_1', type: 'vending',  x: 4220, y: 1145, label: 'Автомат літніх сюрпризів' },
     { id: 'bp_bln_1',  type: 'balloons', x: 6320, y: 950,  label: 'Повітряні кульки аквапарку' },
@@ -494,14 +515,14 @@
   // НОВА ЛОКАЦІЯ №4: МЕГА-ТЦ ЛА ВІТАЛЬ ТА ВАЛЕНСІЯ (4 ЗОНИ = 9,600px)
   // ==========================================================================
   const VAL_ZONES = [
-    'assets/locations/loc_vital_atrium.jpg',
-    'assets/locations/loc_vital_toys.jpg',
+    'assets/characters/pixar/valencia_z1_mall.jpg',
+    'assets/characters/pixar/valencia_z2_art_plaza.jpg',
     'assets/characters/pixar/spirit_room4_hotel.jpg',
     'assets/characters/pixar/spirit_room6_boutique.jpg'
   ];
   const VAL_BIOMES = [
     { x1: 0,    x2: 2400, name: '1/4 • Скляний Атріум ТЦ Ла Віталь' },
-    { x1: 2400, x2: 4800, name: '2/4 • Королівство Іграшок' },
+    { x1: 2400, x2: 4800, name: '2/4 • Місто Мистецтв і Наук Валенсії' },
     { x1: 4800, x2: 7200, name: '3/4 • Гранд-Готель Валенсії з Басейном' },
     { x1: 7200, x2: 9600, name: '4/4 • Модний Палац та Кришталеве Горище' }
   ];

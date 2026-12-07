@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261206_2';
+  const ASSET_VER = '20261207_1';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -1740,70 +1740,66 @@
         ctx.restore();
       });
 
-      // 2.5. Постаменти Навчальних Головоломок (4 на кожній Мега-Локації — векторний кристал-замок, 0 емоджі!)
+      // 2.5. Мальовані Об'єкти Навчальних Головоломок у стилі Spiritfarer (Сейф, Дошка, Алхімія, Годинник, Пюпітр!)
       roomPuzzles.forEach(pz => {
         const solved = Boolean(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId));
         const dist = Math.hypot(pz.x - this.player.x, pz.y - this.player.y);
-        const bob = Math.sin(t * 1.6 + pz.x * 0.01) * 8;
+        const bob = Math.sin(t * 1.6 + pz.x * 0.01) * 5;
         ctx.save();
 
         // М'який ореол на підлозі
-        const aura = ctx.createRadialGradient(pz.x, pz.y - 10, 8, pz.x, pz.y - 10, solved ? 62 : 84);
-        aura.addColorStop(0, solved ? 'rgba(74, 222, 128, 0.42)' : 'rgba(250, 204, 21, 0.52)');
+        const aura = ctx.createRadialGradient(pz.x, pz.y - 10, 10, pz.x, pz.y - 10, solved ? 74 : 108);
+        aura.addColorStop(0, solved ? 'rgba(74, 222, 128, 0.36)' : 'rgba(250, 204, 21, 0.48)');
         aura.addColorStop(1, 'rgba(0, 0, 0, 0)');
         ctx.fillStyle = aura;
-        ctx.beginPath(); ctx.ellipse(pz.x, pz.y - 8, solved ? 62 : 84, 22, 0, 0, Math.PI * 2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(pz.x, pz.y - 8, solved ? 74 : 108, 26, 0, 0, Math.PI * 2); ctx.fill();
 
-        // Світловий стовп угору (для нерозв'язаних головоломок, щоб їх було помітно здалеку)
+        // Легкий золотий промінь світла для нерозв'язаних головоломок
         if (!solved) {
-          const beam = ctx.createLinearGradient(pz.x, pz.y - 210, pz.x, pz.y - 20);
+          const beam = ctx.createLinearGradient(pz.x, pz.y - 230, pz.x, pz.y - 10);
           beam.addColorStop(0, 'rgba(250, 204, 21, 0)');
-          beam.addColorStop(1, 'rgba(250, 204, 21, 0.24)');
+          beam.addColorStop(1, 'rgba(250, 204, 21, 0.22)');
           ctx.fillStyle = beam;
-          ctx.fillRect(pz.x - 32, pz.y - 210, 64, 190);
+          ctx.fillRect(pz.x - 52, pz.y - 230, 104, 220);
         }
 
-        // Різьблений кам'яно-дерев'яний постамент
-        ctx.fillStyle = '#1e293b';
-        ctx.strokeStyle = solved ? '#4ade80' : '#facc15';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(pz.x - 30, pz.y - 46, 60, 44, [10, 10, 4, 4]);
-        ctx.fill(); ctx.stroke();
+        // Малюємо реальний мальований спрайт артефакту-головоломки!
+        const artSp = window.SPIRIT_WORLD_PROPS && window.SPIRIT_WORLD_PROPS.getPuzzleSprite
+          ? window.SPIRIT_WORLD_PROPS.getPuzzleSprite(pz.kind) : null;
+        if (artSp && window.SPIRIT_WORLD_PROPS.drawWorldProp) {
+          const scY = solved ? 1 : (1 + Math.sin(t * 2.2 + pz.x) * 0.025);
+          window.SPIRIT_WORLD_PROPS.drawWorldProp(ctx, artSp, pz.x, pz.y + 6, 168, 168, 0, scY);
+        }
 
-        // Летючий векторний кристал-ромб над постаментом
-        const cy = pz.y - 98 + bob;
+        // Акуратний векторний маркер над об'єктом (галочка якщо пройдено, або золотий ромб-підказка)
+        const cy = pz.y - 182 + bob;
         ctx.save();
         ctx.translate(pz.x, cy);
         ctx.beginPath();
-        ctx.moveTo(0, -30); ctx.lineTo(24, 0); ctx.lineTo(0, 30); ctx.lineTo(-24, 0); ctx.closePath();
-        const cg = ctx.createLinearGradient(0, -30, 0, 30);
-        if (solved) { cg.addColorStop(0, '#86efac'); cg.addColorStop(1, '#16a34a'); }
-        else { cg.addColorStop(0, '#fef08a'); cg.addColorStop(1, '#d97706'); }
-        ctx.fillStyle = cg; ctx.fill();
-        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.6; ctx.stroke();
-
-        // Векторна галочка (розв'язано) або замкова щілина (потрібно розгадати)
-        ctx.strokeStyle = '#0f172a'; ctx.fillStyle = '#0f172a'; ctx.lineWidth = 3.2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+        ctx.arc(0, 0, 16, 0, Math.PI * 2);
+        ctx.fillStyle = solved ? 'rgba(22, 163, 74, 0.92)' : 'rgba(217, 119, 6, 0.92)';
+        ctx.fill();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2.4; ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.fillStyle = '#ffffff'; ctx.lineWidth = 2.8; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
         if (solved) {
-          ctx.beginPath(); ctx.moveTo(-8, 1); ctx.lineTo(-2, 7); ctx.lineTo(9, -6); ctx.stroke();
+          ctx.beginPath(); ctx.moveTo(-6, 1); ctx.lineTo(-1, 6); ctx.lineTo(7, -5); ctx.stroke();
         } else {
-          ctx.beginPath(); ctx.arc(0, -4, 5.5, 0, Math.PI * 2); ctx.fill();
-          ctx.beginPath(); ctx.moveTo(-3.5, 0); ctx.lineTo(3.5, 0); ctx.lineTo(5, 11); ctx.lineTo(-5, 11); ctx.closePath(); ctx.fill();
+          ctx.beginPath(); ctx.arc(0, -3, 3.6, 0, Math.PI * 2); ctx.fill();
+          ctx.beginPath(); ctx.moveTo(-2.6, 0); ctx.lineTo(2.6, 0); ctx.lineTo(3.8, 7.5); ctx.lineTo(-3.8, 7.5); ctx.closePath(); ctx.fill();
         }
         ctx.restore();
 
         // Скляна підпис-табличка, коли Даніка поруч
-        if (dist < 460) {
+        if (dist < 480) {
           const label = solved ? `${pz.title} (Пройдено)` : pz.title;
           ctx.font = '800 17px "Nunito", sans-serif';
           const tw = ctx.measureText(label).width + 26;
           ctx.fillStyle = 'rgba(11, 18, 32, 0.86)';
-          ctx.beginPath(); ctx.roundRect(pz.x - tw / 2, cy - 64, tw, 30, 10); ctx.fill();
+          ctx.beginPath(); ctx.roundRect(pz.x - tw / 2, cy - 52, tw, 30, 10); ctx.fill();
           ctx.strokeStyle = solved ? '#4ade80' : '#fde047'; ctx.lineWidth = 1.6; ctx.stroke();
           ctx.fillStyle = solved ? '#bbf7d0' : '#fef9c3';
           ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(label, pz.x, cy - 49);
+          ctx.fillText(label, pz.x, cy - 37);
         }
         ctx.restore();
       });

@@ -109,19 +109,28 @@
             color: #e2e8f0; border-radius: 10px; padding: 7px 14px; font-weight: 800; font-size: 0.82rem; cursor: pointer;
           }
           .sp-rw-tab.active { background: rgba(250,204,21,0.24); border-color: #fde047; color: #fef9c3; }
+          .sp-map-board {
+            position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 280px;
+            margin: 0 auto 14px auto; border-radius: 16px; overflow: hidden;
+            border: 2px solid rgba(250, 204, 21, 0.55);
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+            background: url('assets/characters/pixar/treasure_map_parchment.jpg?v=20261207_1') center/cover no-repeat;
+          }
           .sp-map-grid {
-            display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px;
-            background: rgba(15, 23, 42, 0.6); border: 1px solid rgba(125,211,252,0.28);
-            border-radius: 14px; padding: 10px; margin-bottom: 14px;
+            position: absolute; inset: 0;
+            display: grid; grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
           }
           .sp-shard-cell {
-            height: 36px; border-radius: 8px; display: flex; align-items: center; justify-content: center;
-            font-weight: 900; font-size: 0.78rem;
-            background: rgba(255,255,255,0.05); border: 1px dashed rgba(148,163,184,0.3); color: #64748b;
+            display: flex; align-items: center; justify-content: center;
+            font-weight: 900; font-size: 0.85rem; transition: all 0.25s ease;
+            background: rgba(11, 18, 32, 0.78); backdrop-filter: blur(5px);
+            border: 1px dashed rgba(250, 204, 21, 0.35); color: rgba(253, 224, 71, 0.82);
+            text-shadow: 0 2px 6px rgba(0,0,0,0.8);
           }
           .sp-shard-cell.got {
-            background: linear-gradient(135deg, rgba(250,204,21,0.35), rgba(56,189,248,0.35));
-            border: 1.5px solid #fde047; color: #fef9c3;
+            background: rgba(250, 204, 21, 0.06); backdrop-filter: none;
+            border: 1px solid rgba(254, 240, 138, 0.45); color: transparent;
+            box-shadow: inset 0 0 16px rgba(250, 204, 21, 0.22);
           }
           .sp-gift-row {
             display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
@@ -190,14 +199,14 @@
       let mapCells = '';
       for (let i = 1; i <= 16; i++) {
         const got = i <= shards;
-        mapCells += `<div class="sp-shard-cell ${got ? 'got' : ''}">${got ? '✓ ' + i : i}</div>`;
+        mapCells += `<div class="sp-shard-cell ${got ? 'got' : ''}" title="${got ? 'Фрагмент #' + i + ' відкрито!' : 'Фрагмент #' + i + ' (розв’яжи головоломку)'}">${got ? '' : '#' + i}</div>`;
       }
 
       body.innerHTML = `
-        <div style="font-size:0.84rem; color:#7dd3fc; font-weight:800; margin-bottom:6px;">
-          Велика Карта Скарбів: зібрано ${shards} із 16 фрагментів • Пройдено рівнів: ${lvls} • Монет: ${coins}
+        <div style="font-size:0.84rem; color:#7dd3fc; font-weight:800; margin-bottom:8px;">
+          Велика Карта Скарбів Гандії та Валенсії: відкрито ${shards} із 16 фрагментів • Пройдено рівнів: ${lvls} • Монет: ${coins}
         </div>
-        <div class="sp-map-grid">${mapCells}</div>
+        <div class="sp-map-board"><div class="sp-map-grid">${mapCells}</div></div>
         <div style="font-size:0.82rem; color:#cbd5e1; margin-bottom:10px;">
           Розв’язуй головоломки, знаходь фрагменти Карти та заробляй справжні подарунки від тата й мами!
         </div>
@@ -525,8 +534,8 @@
 
     mega_beach: [
       {
-        id: 'pz_mb_1', shardId: 'sh_mb_1', x: 820, y: 520, kind: 'word_builder',
-        title: 'Сигнал Маяка (EN)', prompt: 'Скласти морське слово (Фрагмент Карти 1/4)',
+        id: 'pz_mb_1', shardId: 'sh_mb_1', x: 1380, y: 1145, kind: 'word_builder',
+        title: 'Дошка Набережної (EN)', prompt: 'Скласти морське слово (Фрагмент Карти 1/4)',
         byDiff: {
           easy:   { word: 'SEA',   ua: 'Море',  hint: 'Тепле й бірюзове в Гандії' },
           medium: { word: 'BEACH', ua: 'Пляж',  hint: 'Золотий пісок біля моря' },
@@ -534,8 +543,8 @@
         }
       },
       {
-        id: 'pz_mb_2', shardId: 'sh_mb_2', x: 3780, y: 1145, kind: 'match_pairs',
-        title: 'Меню Пляжного Кафе', prompt: 'З’єднати літні слова (Фрагмент Карти 2/4)',
+        id: 'pz_mb_2', shardId: 'sh_mb_2', x: 2400 + 680, y: 547, kind: 'match_pairs',
+        title: 'Пюпітр Маяка (2-й поверх)', prompt: 'З’єднати морські слова (Фрагмент Карти 2/4)',
         pairs: [
           { left: 'El Mar (ES)',     right: 'Sea — Море',         speak: 'Sea' },
           { left: 'La Arena (ES)',   right: 'Sand — Пісок',       speak: 'Sand' },
