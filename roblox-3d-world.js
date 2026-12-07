@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261207_3';
+  const ASSET_VER = '20261207_4';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -2302,6 +2302,14 @@
             const hoop = this.getActiveBasketballHoop();
             if ((hoop && Math.hypot(wx - hoop.x, wy - hoop.y) < 280) || wy < this.player.y - 180) {
               this.shootHeldBall(wx, wy);
+              return;
+            }
+          }
+          // Клік прямо по намальованому глобусу у Шкільній Лабораторії (без жодного виділення на фоні!)
+          if (this.currentRoom === 'mega_school' && window.SPIRIT_GLOBE) {
+            if (Math.hypot(wx - 6437, wy - 776) < 165 || Math.hypot(wx - 6380, wy - 445) < 95) {
+              this.spawnSparkleBurst(wx, wy, '#38bdf8', 18);
+              window.SPIRIT_GLOBE.open();
               return;
             }
           }
