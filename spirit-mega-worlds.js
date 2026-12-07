@@ -12,7 +12,7 @@
 
 (function () {
   const ZONE_W = 2400;
-  const VER = '20261207_2';
+  const VER = '20261207_3';
 
   // --------------------------------------------------------------------------
   // 1. СПІЛЬНИЙ РУШІЙ МАЛЬОВАНИХ ІНТЕРАКТИВНИХ ПРЕДМЕТІВ ТА ПЛАВНИХ СТИКІВ
@@ -245,16 +245,21 @@
     ctx.restore();
   }
 
-  function drawWorldProp(ctx, sprite, cx, bottomY, maxW, maxH, rot = 0, scaleY = 1) {
+  function drawWorldProp(ctx, sprite, cx, bottomY, maxW, maxH, rot = 0, scaleY = 1, shadowY = null) {
     if (!sprite) return;
     const asp = sprite.width / sprite.height;
     let dw = maxW, dh = maxW / asp;
     if (dh > maxH) { dh = maxH; dw = dh * asp; }
     ctx.save();
-    ctx.beginPath();
-    ctx.ellipse(cx, bottomY - 2, dw * 0.34, 8, 0, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.24)';
-    ctx.fill();
+    if (shadowY !== false) {
+      const sy = typeof shadowY === 'number' ? shadowY : bottomY;
+      const hDiff = Math.max(0, sy - bottomY);
+      const sScale = Math.max(0.35, 1 - hDiff / 750);
+      ctx.beginPath();
+      ctx.ellipse(cx, sy - 2, dw * 0.34 * sScale, 8 * sScale, 0, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(15, 23, 42, ${(0.24 * sScale).toFixed(2)})`;
+      ctx.fill();
+    }
     ctx.translate(cx, bottomY - dh * 0.5 * scaleY);
     if (rot) ctx.rotate(rot);
     ctx.scale(1, scaleY);
@@ -267,7 +272,7 @@
     ensureSharedProps();
     const t = performance.now() * 0.004;
     (props || []).forEach(pr => {
-      if (pr.popped) return;
+      if (pr.popped || pr.heldByDanika) return;
       if (pr.x < camX - 180 || pr.x > camX + viewW + 180) return;
       const sp = propSprites[pr.type];
       if (!sp) return;
@@ -276,11 +281,14 @@
         if (pr.type === 'bell') rot = Math.sin(pr.animTimer * 24) * 0.35;
         else if (pr.type === 'stargift' || pr.type === 'vending') scY = 1 + Math.sin(pr.animTimer * 18) * 0.14;
         else if (pr.type === 'ball') rot = pr.rollAngle || 0;
+      } else if (pr.type === 'ball') {
+        rot = pr.rollAngle || 0;
       }
       if (pr.type === 'balloons') dy = Math.sin(t + pr.x * 0.01) * 14 - (pr.floatUp || 0);
       if (pr.type === 'bell') dy = Math.sin(t * 0.8 + pr.x) * 4;
-      const sz = pr.type === 'vending' ? 165 : (pr.type === 'fountain' ? 145 : (pr.type === 'balloons' ? 150 : (pr.type === 'ball' ? 88 : 112)));
-      drawWorldProp(ctx, sp, pr.x, pr.y + dy, sz, sz, rot, scY);
+      const sz = pr.type === 'vending' ? 165 : (pr.type === 'fountain' ? 145 : (pr.type === 'balloons' ? 150 : (pr.type === 'ball' ? 84 : 112)));
+      const shadowY = pr.type === 'ball' ? (pr.baseY || pr.y) : (pr.type === 'bell' || pr.type === 'balloons' ? false : null);
+      drawWorldProp(ctx, sp, pr.x, pr.y + dy, sz, sz, rot, scY, shadowY);
     });
   }
 
@@ -398,9 +406,10 @@
     { id: 'shz_3', type: 'trash', x: 7860, y: 1135, w: 94,  cleanable: true, label: 'Прибрати папірці в їдальні (+10 монет)' }
   ];
   const SCHOOL_PROPS = [
-    { id: 'sp_ball_1', type: 'ball',     x: 780,  y: 1135, label: 'Шкільний м’яч (пограти з Бруно!)' },
-    { id: 'sp_bell_1', type: 'bell',     x: 1880, y: 920,  label: 'Шкільний дзвінок на урок!' },
-    { id: 'sp_gift_1', type: 'stargift', x: 2400 + 420, y: 540, label: 'Сюрприз у бібліотеці 2-го поверху' },
+    { id: 'sp_ball_1',     type: 'ball',     x: 780,  y: 1135, label: 'Взяти шкільний м’яч (кинь у кільце!)' },
+    { id: 'sp_ball_court', type: 'ball',     x: 1680, y: 1135, label: 'Взяти баскетбольний м’яч (кинь у кільце!)' },
+    { id: 'sp_bell_1',     type: 'bell',     x: 1080, y: 890,  label: 'Шкільний дзвінок на урок!' },
+    { id: 'sp_gift_1',     type: 'stargift', x: 2400 + 420, y: 540, label: 'Сюрприз у бібліотеці 2-го поверху' },
     { id: 'sp_vend_1', type: 'vending',  x: 3420, y: 1135, label: 'Автомат шкільних наліпок' },
     { id: 'sp_fnt_1',  type: 'fountain', x: 5060, y: 1135, label: 'Кришталевий фонтан науки' },
     { id: 'sp_ball_2', type: 'ball',     x: 6620, y: 1135, label: 'Космічний м’яч-планета' },

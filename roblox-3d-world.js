@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261207_2';
+  const ASSET_VER = '20261207_3';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -72,6 +72,9 @@
       this.nearProp = null;
       this.nearPuzzle = null;
       this.activeProps = [];
+      this.heldBall = null;
+      this.hoopSwishTimer = 0;
+      this.basketsScored = 0;
       this.hurtCooldown = 0;
       this.edgeTransitionCooldown = 0;
       this.dustTimer = 0;
@@ -659,9 +662,11 @@
 
         // Ініціалізуємо живі інтерактивні предмети цієї локації
         this.activeProps = (cfg.interactProps || []).map(p => Object.assign({
-          vx: 0, vy: 0, animTimer: 0, rollAngle: 0, floatUp: 0, popped: false, rewarded: false, baseY: p.y
+          vx: 0, vy: 0, animTimer: 0, rollAngle: 0, floatUp: 0, popped: false, rewarded: false, heldByDanika: false, scoredThisShot: false, baseY: p.y
         }, p));
         this.nearProp = null;
+        this.heldBall = null;
+        this.hoopSwishTimer = 0;
 
         const titleEl = document.getElementById('sp-room-title');
         if (titleEl) titleEl.textContent = cfg.name;
@@ -680,21 +685,96 @@
       this.roomFade = { alpha: 0, phase: 'out', title: cfg.name, onMid: applyRoom };
     }
 
+    getActiveBasketballHoop() {
+      if (this.currentRoom === 'mega_school') {
+        return { x: 1956, y: 565, rimRadius: 56, netBottomY: 650 };
+      }
+      return null;
+    }
+
+    computeShotVelocity(startX, startY, targetX, targetY) {
+      const G = 1550;
+      const peakY = Math.min(startY, targetY) - 215;
+      const hUp = Math.max(40, startY - peakY);
+      const hDown = Math.max(40, targetY - peakY);
+      const vy = -Math.sqrt(2 * G * hUp);
+      const totalT = (Math.abs(vy) / G) + Math.sqrt((2 * hDown) / G);
+      const vx = (targetX - startX) / Math.max(0.25, totalT);
+      return { vx, vy, totalT };
+    }
+
+    shootHeldBall(clickX, clickY) {
+      const pr = this.heldBall;
+      if (!pr) return;
+      this.heldBall = null;
+      pr.heldByDanika = false;
+      pr.scoredThisShot = false;
+      pr.animTimer = 1.6;
+      this.player.actionTimer = 0.55;
+
+      const hoop = this.getActiveBasketballHoop();
+      const nearHoop = hoop && Math.abs(this.player.x - hoop.x) < 760;
+      const aimAtHoop = hoop && (
+        (typeof clickX !== 'number' && nearHoop) ||
+        (typeof clickX === 'number' && Math.hypot(clickX - hoop.x, clickY - hoop.y) < 320)
+      );
+
+      if (aimAtHoop) {
+        this.player.facing = hoop.x >= this.player.x ? 1 : -1;
+        pr.x = this.player.x + this.player.facing * 42;
+        pr.y = this.player.y - 125;
+        const shot = this.computeShotVelocity(pr.x, pr.y, hoop.x + (Math.random() - 0.5) * 18, hoop.y - 8);
+        pr.vx = shot.vx;
+        pr.vy = shot.vy;
+        if (this.player.onGround) { this.player.vy = -420; this.player.onGround = false; }
+        this.spawnSparkleBurst(pr.x, pr.y, '#fde047', 12);
+        if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
+      } else if (typeof clickX === 'number' && typeof clickY === 'number') {
+        this.player.facing = clickX >= this.player.x ? 1 : -1;
+        pr.x = this.player.x + this.player.facing * 42;
+        pr.y = this.player.y - 115;
+        const shot = this.computeShotVelocity(pr.x, pr.y, clickX, Math.min(clickY, pr.baseY - 25));
+        pr.vx = Math.max(-950, Math.min(950, shot.vx));
+        pr.vy = Math.max(-1350, Math.min(-260, shot.vy));
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      } else {
+        pr.vx = this.player.facing * 560;
+        pr.vy = -520;
+        this.bruno.barkBubbleTimer = 2.0;
+        this.bruno.barkText = 'Гав! Ловлю м’ячик!';
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      }
+    }
+
     interactWithProp(propObj) {
+      if (!propObj && this.heldBall) {
+        this.shootHeldBall();
+        return;
+      }
       const pr = propObj || this.nearProp;
       if (!pr || pr.popped) return;
       this.player.actionTimer = 0.55;
       pr.animTimer = 1.4;
 
       if (pr.type === 'ball') {
-        const dir = this.player.x <= pr.x ? 1 : -1;
-        pr.vx = dir * 560;
-        pr.vy = -460;
-        this.bruno.barkBubbleTimer = 2.0;
-        this.bruno.barkText = 'Гав! Ловлю м’ячик!';
-        if (!pr.rewarded) { pr.rewarded = true; this.awardCoins(10); this.awardXP(10); }
-        this.spawnSparkleBurst(pr.x, pr.y - 40, '#38bdf8', 14);
-        this.addFloatingText(pr.x, pr.y - 80, 'Гол! +10 монет', '#7dd3fc');
+        if (this.heldBall === pr) {
+          this.shootHeldBall();
+          return;
+        }
+        if (this.heldBall) {
+          this.heldBall.heldByDanika = false;
+          this.heldBall.vx = 0; this.heldBall.vy = 0;
+        }
+        this.heldBall = pr;
+        pr.heldByDanika = true;
+        pr.vx = 0; pr.vy = 0;
+        pr.scoredThisShot = false;
+        const hoop = this.getActiveBasketballHoop();
+        const hint = hoop && Math.abs(this.player.x - hoop.x) < 950
+          ? 'М’яч у руках! Клікни по баскетбольному кільцю або натисни [Дія]!'
+          : 'М’яч у руках! Натисни [Дія], щоб кинути м’яч!';
+        this.addFloatingText(this.player.x, this.player.y - 195, 'М’яч у руках!', '#fde047');
+        this.showToast(hint);
         if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
       } else if (pr.type === 'bell') {
         if (!pr.rewarded) { pr.rewarded = true; this.awardCoins(10); this.awardXP(10); }
@@ -1272,6 +1352,7 @@
 
     useOrMagic() {
       if (this.atlasMode) return;
+      if (this.heldBall) { this.shootHeldBall(); return; }
       if (this.nearPuzzle) { this.openNearPuzzle(); return; }
       if (this.nearLever) { this.pullNearLever(); return; }
       if (this.nearHazard) { this.cleanNearHazard(); return; }
@@ -1535,27 +1616,68 @@
         if (tEl) tEl.textContent = `${b.name} (${pct}%)`;
       }
 
-      // Фізика живих інтерактивних предметів (м'ячики котяться і стрибають, дзвоники гойдаються!)
+      // Фізика живих інтерактивних предметів (ведення баскетбольного м'яча, кидок у кільце, дзвоники!)
+      if (this.hoopSwishTimer > 0) this.hoopSwishTimer = Math.max(0, this.hoopSwishTimer - dt);
+      const hoop = this.getActiveBasketballHoop();
       let nearP = null;
       (this.activeProps || []).forEach(pr => {
         if (pr.popped) return;
         if (pr.animTimer > 0) pr.animTimer = Math.max(0, pr.animTimer - dt);
         if (pr.type === 'ball') {
-          if (Math.abs(pr.vx) > 5 || pr.y < pr.baseY) {
+          if (pr.heldByDanika) {
+            const walking = Math.abs(this.player.vx) > 20;
+            const dribbleY = walking ? Math.abs(Math.sin(this.player.walkTimer * 0.9)) * 22 : Math.sin(performance.now() * 0.005) * 4;
+            pr.x = this.player.x + this.player.facing * 46;
+            pr.y = this.player.y - 84 + dribbleY;
+            pr.rollAngle = (pr.rollAngle || 0) + (walking ? this.player.facing * dt * 6 : 0);
+          } else if (Math.abs(pr.vx) > 5 || pr.y < pr.baseY) {
+            const prevY = pr.y;
             pr.vy += 1550 * dt;
             pr.x = Math.max(100, Math.min(this.WORLD_W - 100, pr.x + pr.vx * dt));
             pr.y += pr.vy * dt;
             pr.rollAngle = (pr.rollAngle || 0) + pr.vx * dt * 0.025;
+
+            // Перевірка влучання м'яча в баскетбольне кільце!
+            if (hoop && !pr.scoredThisShot) {
+              const dxH = pr.x - hoop.x;
+              if (pr.vy > 0 && prevY <= hoop.y + 22 && pr.y >= hoop.y - 16 && Math.abs(dxH) <= hoop.rimRadius + 10) {
+                pr.scoredThisShot = true;
+                pr.vx *= 0.2;
+                pr.vy = Math.min(pr.vy, 300);
+                this.hoopSwishTimer = 1.05;
+                this.basketsScored = (this.basketsScored || 0) + 1;
+                this.awardCoins(25);
+                this.awardXP(20);
+                this.spawnSparkleBurst(hoop.x, hoop.y, '#fde047', 34);
+                this.spawnCoinFountain(hoop.x, hoop.y + 30, 5);
+                if (window.confetti) window.confetti({ particleCount: 70, spread: 75 });
+                if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
+                this.addFloatingText(hoop.x, hoop.y - 60, `СВІШ! ГОЛ №${this.basketsScored}! +25 монет`, '#fde047');
+                this.commandBrunoTrick('Гав-гав! Влучний кидок, Даніко!');
+                if (this.basketsScored % 3 === 0) {
+                  this.awardCoins(50);
+                  this.showToast(`Чемпіонка Баскетболу (${this.basketsScored} голів)! Бонус +50 монет!`);
+                  if (window.SPIRIT_REWARDS) window.SPIRIT_REWARDS.recordLearning('Баскетбол', `Закинула ${this.basketsScored} м’ячів у шкільне кільце!`);
+                } else {
+                  this.showToast(`ГОЛ у кільце! +25 монет! (Усього голів: ${this.basketsScored})`);
+                }
+              } else if (Math.abs(pr.y - hoop.y) < 30 && Math.abs(dxH) > hoop.rimRadius + 10 && Math.abs(dxH) < hoop.rimRadius + 40) {
+                pr.vy = -Math.abs(pr.vy) * 0.52;
+                pr.vx = (dxH < 0 ? -1 : 1) * 230;
+                if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+              }
+            }
+
             if (pr.y >= pr.baseY) {
               pr.y = pr.baseY;
-              pr.vy = -pr.vy * 0.52;
+              pr.vy = -pr.vy * 0.56;
               pr.vx *= 0.82;
-              if (Math.abs(pr.vy) < 40) pr.vy = 0;
+              if (Math.abs(pr.vy) < 42) pr.vy = 0;
               if (Math.abs(pr.vx) < 12) pr.vx = 0;
             }
           }
         }
-        if (Math.hypot(pr.x - this.player.x, pr.y - this.player.y) < 155) {
+        if (!pr.heldByDanika && Math.hypot(pr.x - this.player.x, pr.y - this.player.y) < 155) {
           nearP = pr;
         }
       });
@@ -1596,7 +1718,11 @@
         if (show && labelId && txt) document.getElementById(labelId).textContent = txt;
       };
       setCtx('sp-puzzle-btn', Boolean(this.nearPuzzle), 'sp-puzzle-label', this.nearPuzzle ? `Головоломка: ${this.nearPuzzle.title}` : '');
-      setCtx('sp-prop-btn', Boolean(this.nearProp), 'sp-prop-label', this.nearProp ? this.nearProp.label : '');
+      const nearHoopNow = hoop && Math.abs(this.player.x - hoop.x) < 760;
+      const propLabel = this.heldBall
+        ? (nearHoopNow ? 'Кинути м’яч у кільце! [E]' : 'Кинути м’яч! [E]')
+        : (this.nearProp ? this.nearProp.label : '');
+      setCtx('sp-prop-btn', Boolean(this.heldBall || this.nearProp), 'sp-prop-label', propLabel);
       setCtx('sp-lever-btn', Boolean(this.nearLever), 'sp-lever-label', this.nearLever ? this.nearLever.label : '');
       setCtx('sp-hazard-btn', Boolean(this.nearHazard), 'sp-hazard-label', this.nearHazard ? this.nearHazard.label : '');
       setCtx('sp-npc-btn', Boolean(this.nearNpc), 'sp-npc-label', this.nearNpc ? `Поговорити: ${this.nearNpc.name}` : '');
@@ -1657,6 +1783,7 @@
       });
       this.renderBrunoAnimated(ctx);
       this.renderDanikaAnimated(ctx);
+      this.renderBasketballOverlay(ctx);
       this.renderParticlesAndTexts(ctx);
       ctx.restore();
 
@@ -1673,6 +1800,96 @@
           ctx.textBaseline = 'middle';
           ctx.fillText(this.roomFade.title, sw * 0.5, sh * 0.5);
         }
+        ctx.restore();
+      }
+    }
+
+    renderBasketballOverlay(ctx) {
+      const t = performance.now() * 0.005;
+      const hoop = this.getActiveBasketballHoop();
+
+      // 1. Якщо Даніка тримає м'яч — малюємо його просто в її руках поверх тіла!
+      if (this.heldBall && window.SPIRIT_WORLD_PROPS) {
+        const sp = window.SPIRIT_WORLD_PROPS.propSprites && window.SPIRIT_WORLD_PROPS.propSprites.ball;
+        if (sp) {
+          window.SPIRIT_WORLD_PROPS.drawWorldProp(ctx, sp, this.heldBall.x, this.heldBall.y + 38, 76, 76, this.heldBall.rollAngle || 0, 1, false);
+        }
+      }
+
+      if (!hoop) return;
+
+      // 2. Коли Даніка з м'ячем на майданчику — показуємо м'яку золоту пунктирну дугу прицілювання до кільця!
+      if (this.heldBall && Math.abs(this.player.x - hoop.x) < 780) {
+        const startX = this.player.x + (hoop.x >= this.player.x ? 42 : -42);
+        const startY = this.player.y - 125;
+        const shot = this.computeShotVelocity(startX, startY, hoop.x, hoop.y - 8);
+        const G = 1550;
+
+        ctx.save();
+        for (let i = 1; i <= 16; i++) {
+          const frac = i / 17;
+          const tm = shot.totalT * frac;
+          const px = startX + shot.vx * tm;
+          const py = startY + shot.vy * tm + 0.5 * G * tm * tm;
+          const pulse = 0.45 + 0.35 * Math.sin(t * 2 - i * 0.45);
+          ctx.fillStyle = `rgba(253, 224, 71, ${pulse.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(px, py, 6.5 - frac * 2, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Сяючий овал-приціл на оранжевому кільці + табличка
+        const rPulse = 1 + Math.sin(t * 2.5) * 0.08;
+        ctx.strokeStyle = 'rgba(253, 224, 71, 0.92)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.ellipse(hoop.x, hoop.y, 52 * rPulse, 15 * rPulse, 0, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.font = '800 17px "Nunito", sans-serif';
+        const tip = 'Клікни по кільцю або [E] — Кинути!';
+        const tw = ctx.measureText(tip).width + 26;
+        ctx.fillStyle = 'rgba(11, 18, 32, 0.85)';
+        ctx.beginPath(); ctx.roundRect(hoop.x - tw / 2, hoop.y - 180, tw, 32, 10); ctx.fill();
+        ctx.strokeStyle = '#fde047'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#fef9c3'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(tip, hoop.x, hoop.y - 164);
+        ctx.restore();
+      }
+
+      // 3. Анімація сітки, що тріпоче при влучанні (SWISH!)
+      if (this.hoopSwishTimer > 0) {
+        const k = this.hoopSwishTimer / 1.05;
+        const sway = Math.sin(t * 14) * 18 * k;
+        ctx.save();
+        const glow = ctx.createRadialGradient(hoop.x, hoop.y, 10, hoop.x, hoop.y, 92);
+        glow.addColorStop(0, `rgba(253, 224, 71, ${(0.75 * k).toFixed(2)})`);
+        glow.addColorStop(1, 'rgba(253, 224, 71, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath(); ctx.arc(hoop.x, hoop.y, 92, 0, Math.PI * 2); ctx.fill();
+
+        ctx.strokeStyle = `rgba(255, 255, 255, ${(0.88 * k).toFixed(2)})`;
+        ctx.lineWidth = 3;
+        for (let s = -3; s <= 3; s++) {
+          ctx.beginPath();
+          ctx.moveTo(hoop.x + s * 13, hoop.y + 4);
+          ctx.quadraticCurveTo(hoop.x + s * 8 + sway, hoop.y + 46, hoop.x + s * 6 + sway * 1.3, hoop.y + 82);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+
+      // 4. Невелике табло рахунку голів над щитом, якщо Даніка вже забила хоча б 1 гол!
+      if (this.basketsScored > 0 && this.player.x < 2450) {
+        ctx.save();
+        ctx.font = '900 18px "Nunito", sans-serif';
+        const txt = `Голів: ${this.basketsScored}`;
+        const tw = ctx.measureText(txt).width + 24;
+        ctx.fillStyle = 'rgba(11, 18, 32, 0.82)';
+        ctx.beginPath(); ctx.roundRect(hoop.x - tw / 2, hoop.y - 220, tw, 30, 10); ctx.fill();
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 1.6; ctx.stroke();
+        ctx.fillStyle = '#bbf7d0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(txt, hoop.x, hoop.y - 205);
         ctx.restore();
       }
     }
@@ -2080,6 +2297,14 @@
           const wx = (px - offsetX) / scale + camX, wy = (py - offsetY) / scale + camY;
           const cfg = this.locations[this.currentRoom];
 
+          // Якщо Даніка тримає м'яч — клік по баскетбольному кільцю (або у верхню частину неба) одразу кидає м'яч!
+          if (this.heldBall) {
+            const hoop = this.getActiveBasketballHoop();
+            if ((hoop && Math.hypot(wx - hoop.x, wy - hoop.y) < 280) || wy < this.player.y - 180) {
+              this.shootHeldBall(wx, wy);
+              return;
+            }
+          }
           // Клік по постаменту навчальної головоломки (Фрагмент Карти Скарбів)!
           for (const pz of this.getRoomPuzzles(this.currentRoom)) {
             if (!(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)) && Math.hypot(wx - pz.x, wy - (pz.y - 85)) < 115) {
