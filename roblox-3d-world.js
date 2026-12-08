@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261208_6';
+  const ASSET_VER = '20261208_7';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -195,40 +195,60 @@
       wrap.id = 'danika-world-stage';
       wrap.innerHTML = `
         <style>
+          html, body {
+            margin: 0; padding: 0; width: 100%; height: 100%;
+            overflow: hidden; overscroll-behavior: none;
+            touch-action: manipulation;
+            -webkit-text-size-adjust: 100%;
+            -webkit-touch-callout: none;
+          }
           #danika-world-stage, #danika-world-stage * {
             -webkit-tap-highlight-color: transparent;
+            -webkit-touch-callout: none;
+            box-sizing: border-box;
             outline: none;
           }
           #danika-world-stage {
-            position: fixed; inset: 0; z-index: 99999; background: #0b1220;
-            overflow: hidden; user-select: none; -webkit-user-select: none;
+            position: fixed; top: 0; left: 0; width: 100vw; height: 100vh; height: 100dvh;
+            z-index: 99999; background: #0b1220;
+            overflow: hidden; overscroll-behavior: none;
+            touch-action: none;
+            user-select: none; -webkit-user-select: none;
             font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
+          }
+          #danika-world-stage button, #danika-world-stage a, #danika-world-stage input {
+            touch-action: manipulation;
           }
           #spirit-2d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: default; -webkit-tap-highlight-color: transparent; }
           .sp-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
           .sp-ico svg { width: 100%; height: 100%; display: block; }
 
           .sp-top-stack {
-            position: absolute; top: 0; left: 0; right: 0; padding: 8px 12px 10px;
-            background: linear-gradient(180deg, rgba(11, 18, 32, 0.68) 0%, rgba(11, 18, 32, 0.18) 72%, rgba(11, 18, 32, 0) 100%);
+            position: absolute; top: 0; left: 0; right: 0;
+            padding: max(8px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 10px max(10px, env(safe-area-inset-left));
+            background: linear-gradient(180deg, rgba(11, 18, 32, 0.72) 0%, rgba(11, 18, 32, 0.18) 72%, rgba(11, 18, 32, 0) 100%);
             display: flex; flex-direction: column; gap: 6px;
-            pointer-events: none; z-index: 20;
+            pointer-events: none; z-index: 20; touch-action: none;
           }
           .sp-hud-top {
             display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            width: 100%; max-width: 100%; overflow: hidden;
             pointer-events: none;
           }
-          .sp-hud-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; pointer-events: auto; }
+          .sp-hud-row { display: flex; align-items: center; gap: 5px; flex-wrap: nowrap; pointer-events: auto; min-width: 0; }
+          .sp-hud-left { flex: 1 1 auto; min-width: 0; overflow: hidden; }
+          .sp-hud-actions { flex: 0 0 auto; flex-shrink: 0; }
           .sp-glass-pill {
             background: linear-gradient(90deg, rgba(15, 23, 42, 0.72) 0%, rgba(30, 41, 59, 0.56) 100%);
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.22); color: rgba(255, 255, 255, 0.96);
-            padding: 6px 11px; border-radius: 13px; font-weight: 800; font-size: 0.79rem;
-            display: inline-flex; align-items: center; gap: 6px;
+            padding: 6px 10px; border-radius: 13px; font-weight: 800; font-size: 0.79rem;
+            display: inline-flex; align-items: center; gap: 5px; flex-shrink: 0;
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
             transition: background 0.16s, transform 0.12s;
             position: relative;
           }
+          .sp-loc-pill { flex-shrink: 1; min-width: 0; overflow: hidden; }
           .sp-glass-btn { cursor: pointer; }
           .sp-glass-btn:hover { background: linear-gradient(90deg, rgba(56,189,248,0.28) 0%, rgba(30,41,59,0.72) 100%); }
           .sp-glass-btn:active { transform: scale(0.94); }
@@ -241,7 +261,7 @@
             border-color: rgba(250, 204, 21, 0.62);
           }
           #sp-room-title {
-            max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;
+            max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: block; min-width: 0;
           }
           .sp-badge {
             min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
@@ -251,12 +271,18 @@
           .sp-badge.empty { background: rgba(255,255,255,0.2); color: #e2e8f0; }
 
           #sp-menu-drawer {
-            position: absolute; top: 54px; right: 12px; width: min(285px, 86vw);
-            background: linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.94));
+            position: absolute;
+            top: calc(max(8px, env(safe-area-inset-top)) + 46px);
+            right: max(10px, env(safe-area-inset-right));
+            width: min(290px, calc(100% - 20px));
+            max-height: calc(100% - max(8px, env(safe-area-inset-top)) - 60px);
+            overflow-y: auto; -webkit-overflow-scrolling: touch;
+            background: linear-gradient(165deg, rgba(15, 23, 42, 0.97), rgba(30, 41, 59, 0.95));
             backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
             border: 1.5px solid rgba(125, 211, 252, 0.42); border-radius: 18px;
-            padding: 12px; z-index: 50; display: none; flex-direction: column; gap: 7px;
-            box-shadow: 0 20px 50px rgba(0,0,0,0.62); pointer-events: auto;
+            padding: 11px; z-index: 50; display: none; flex-direction: column; gap: 7px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.65); pointer-events: auto;
+            touch-action: pan-y;
           }
           .sp-menu-stats {
             display: flex; justify-content: space-between; align-items: center; gap: 6px;
@@ -406,21 +432,33 @@
             max-width: 92vw; font-size: 0.82rem; font-weight: 700;
           }
 
-          @media (max-width: 860px) {
-            .sp-top-stack { padding: 6px 8px 6px; }
-            .sp-glass-pill { padding: 6px 9px; font-size: 0.74rem; border-radius: 11px; gap: 5px; }
+          @media (max-width: 1024px) {
             .sp-hud-actions .sp-glass-btn { min-width: 36px; height: 36px; padding: 0 8px; justify-content: center; }
             .sp-btn-lbl { display: none; }
-            #sp-room-title { max-width: 118px; }
+            #sp-room-title { max-width: 145px; }
+          }
+          @media (max-width: 860px) {
+            .sp-top-stack { padding: max(6px, env(safe-area-inset-top)) max(8px, env(safe-area-inset-right)) 6px max(8px, env(safe-area-inset-left)); }
+            .sp-glass-pill { padding: 5px 8px; font-size: 0.73rem; border-radius: 11px; gap: 4px; }
+            .sp-hud-actions .sp-glass-btn { min-width: 34px; height: 34px; padding: 0 7px; justify-content: center; }
+            #sp-room-title { max-width: 105px; }
             #sp-objective-bar { display: none !important; }
-            #sp-joystick-zone { width: 86px; height: 86px; bottom: 12px; left: 12px; }
+            #sp-joystick-zone { width: 84px; height: 84px; bottom: max(12px, env(safe-area-inset-bottom)); left: max(12px, env(safe-area-inset-left)); }
             #sp-joystick-knob { width: 36px; height: 36px; margin-left: -18px; margin-top: -18px; }
-            .sp-right-controls { bottom: 12px; right: 12px; gap: 7px; }
-            .sp-ctrl-circle { width: 50px; height: 50px; font-size: 0.6rem; }
-            .sp-context-stack { bottom: 74px; right: 12px; }
+            .sp-right-controls { bottom: max(12px, env(safe-area-inset-bottom)); right: max(12px, env(safe-area-inset-right)); gap: 7px; }
+            .sp-ctrl-circle { width: 48px; height: 48px; font-size: 0.59rem; }
+            .sp-context-stack { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 60px); right: max(12px, env(safe-area-inset-right)); }
             .sp-ctx-pill { padding: 7px 12px; font-size: 0.77rem; border-radius: 12px; }
-            #sp-toast { top: 54px; font-size: 0.76rem; padding: 6px 12px; max-width: 90vw; }
-            #sp-dialog-box { bottom: 72px; padding: 12px 14px; }
+            #sp-toast { top: calc(max(6px, env(safe-area-inset-top)) + 44px); font-size: 0.76rem; padding: 6px 12px; max-width: 90vw; }
+            #sp-dialog-box { bottom: calc(max(12px, env(safe-area-inset-bottom)) + 58px); padding: 12px 14px; }
+            .sp-menu-item { padding: 8px 10px; font-size: 0.8rem; }
+          }
+          @media (max-width: 480px) {
+            .sp-loc-pill { max-width: 92px; }
+            #sp-room-title { max-width: 66px; }
+            .sp-hud-row { gap: 4px; }
+            .sp-glass-pill { padding: 5px 6px; font-size: 0.71rem; }
+            .sp-hud-actions .sp-glass-btn { min-width: 32px; height: 32px; padding: 0 6px; }
           }
         </style>
 
@@ -428,15 +466,15 @@
 
         <div class="sp-top-stack">
           <div class="sp-hud-top">
-            <div class="sp-hud-row">
-              <div class="sp-glass-pill sp-glass-accent" title="Поточна локація">
-                ${this.icon('pin', 15)}<span id="sp-room-title">Школа</span>
+            <div class="sp-hud-row sp-hud-left">
+              <div class="sp-glass-pill sp-glass-accent sp-loc-pill" title="Поточна локація">
+                ${this.icon('pin', 14)}<span id="sp-room-title">Школа</span>
               </div>
               <div class="sp-glass-pill" title="Монети Даніки">
-                ${this.icon('coin', 15)}<b id="sp-coins-val">40</b>
+                ${this.icon('coin', 14)}<b id="sp-coins-val">0</b>
               </div>
               <button class="sp-glass-pill sp-glass-btn sp-glass-gold" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Зірки Знань для Реальних Подарунків">
-                ${this.icon('star', 15)}<b id="sp-stars-val">0</b>
+                ${this.icon('star', 14)}<b id="sp-stars-val">0</b>
               </button>
             </div>
 
@@ -2683,13 +2721,45 @@
         const end = (e) => { if (e.pointerId === activeId) { activeId = null; this.joyVec.x = 0; this.joyVec.y = 0; joyKnob.style.transform = 'translate(0,0)'; } };
         joyZone.addEventListener('pointerup', end); joyZone.addEventListener('pointercancel', end);
       }
+
+      // Надійний захист від випадкового масштабування (pinch-zoom / double-tap) на iPad та iPhone!
+      if (!this._iosZoomGuardBound) {
+        this._iosZoomGuardBound = true;
+        const block = (e) => { e.preventDefault(); };
+        document.addEventListener('gesturestart', block, { passive: false });
+        document.addEventListener('gesturechange', block, { passive: false });
+        document.addEventListener('gestureend', block, { passive: false });
+        document.addEventListener('dblclick', (e) => {
+          if (!e.target || !e.target.closest('input, textarea')) e.preventDefault();
+        }, { passive: false });
+        document.addEventListener('touchmove', (e) => {
+          if ((e.scale && e.scale !== 1) || (e.touches && e.touches.length > 1)) {
+            e.preventDefault();
+          }
+        }, { passive: false });
+        window.addEventListener('orientationchange', () => setTimeout(() => this.onResize(), 120));
+        if (window.visualViewport) {
+          window.visualViewport.addEventListener('resize', () => this.onResize());
+          window.visualViewport.addEventListener('scroll', () => this.onResize());
+        }
+      }
     }
 
     onResize() {
+      const stage = document.getElementById('danika-world-stage');
+      const vv = window.visualViewport;
+      const vw = vv ? Math.round(vv.width) : window.innerWidth;
+      const vh = vv ? Math.round(vv.height) : window.innerHeight;
+      if (stage) {
+        stage.style.width = vw + 'px';
+        stage.style.height = vh + 'px';
+        stage.style.top = (vv ? Math.round(vv.offsetTop) : 0) + 'px';
+        stage.style.left = (vv ? Math.round(vv.offsetLeft) : 0) + 'px';
+      }
       if (!this.canvas) return;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      this.canvas.width = Math.round(window.innerWidth * dpr);
-      this.canvas.height = Math.round(window.innerHeight * dpr);
+      this.canvas.width = Math.round(vw * dpr);
+      this.canvas.height = Math.round(vh * dpr);
     }
 
     awardCoins(a) { this.progress.coins = (this.progress.coins || 0) + a; this.saveProgress(); this.syncHUD(); }

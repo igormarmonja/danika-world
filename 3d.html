@@ -2,14 +2,14 @@
 <html lang="uk">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <meta http-equiv="Pragma" content="no-cache">
   <meta http-equiv="Expires" content="0">
   <title>Danika & Bruno: Spiritfarer 2D Adventure World</title>
   <script>
     (function() {
-      var CURRENT_BUILD = '20261208_6';
+      var CURRENT_BUILD = '20261208_7';
       try {
         var url = new URL(window.location.href);
         if (url.searchParams.get('v') !== CURRENT_BUILD) {
@@ -19,33 +19,42 @@
       } catch(e) {}
     })();
   </script>
+  <style>
+    html, body {
+      margin: 0; padding: 0; width: 100%; height: 100%;
+      overflow: hidden; overscroll-behavior: none;
+      background: #0b1220; touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      -webkit-text-size-adjust: 100%;
+    }
+  </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 </head>
 <body style="margin:0; background:#0b1220; overflow:hidden; -webkit-tap-highlight-color:transparent;">
-  <script src="default-data.js?v=20261208_6"></script>
-  <script src="learning-data.js?v=20261208_6"></script>
-  <script src="sound-fx.js?v=20261208_6"></script>
-  <script src="spirit-guard.js?v=20261208_6"></script>
-  <script src="spirit-mega-worlds.js?v=20261208_6"></script>
-  <script src="spirit-park-adventure.js?v=20261208_6"></script>
-  <script src="spirit-mercadona-adventure.js?v=20261208_6"></script>
-  <script src="spirit-icons-and-data.js?v=20261208_6"></script>
-  <script src="spirit-puzzle-engine.js?v=20261208_6"></script>
-  <script src="spirit-rewards-vault.js?v=20261208_6"></script>
-  <script src="spirit-real-maps.js?v=20261208_6"></script>
-  <script src="spirit-globe-flags.js?v=20261208_6"></script>
-  <script src="spirit-school-activities.js?v=20261208_6"></script>
-  <script src="spirit-learning-hub.js?v=20261208_6"></script>
-  <script src="spirit-school-plus.js?v=20261208_6"></script>
-  <script src="roblox-3d-world.js?v=20261208_6"></script>
+  <script src="default-data.js?v=20261208_7"></script>
+  <script src="learning-data.js?v=20261208_7"></script>
+  <script src="sound-fx.js?v=20261208_7"></script>
+  <script src="spirit-guard.js?v=20261208_7"></script>
+  <script src="spirit-mega-worlds.js?v=20261208_7"></script>
+  <script src="spirit-park-adventure.js?v=20261208_7"></script>
+  <script src="spirit-mercadona-adventure.js?v=20261208_7"></script>
+  <script src="spirit-icons-and-data.js?v=20261208_7"></script>
+  <script src="spirit-puzzle-engine.js?v=20261208_7"></script>
+  <script src="spirit-rewards-vault.js?v=20261208_7"></script>
+  <script src="spirit-real-maps.js?v=20261208_7"></script>
+  <script src="spirit-globe-flags.js?v=20261208_7"></script>
+  <script src="spirit-school-activities.js?v=20261208_7"></script>
+  <script src="spirit-learning-hub.js?v=20261208_7"></script>
+  <script src="spirit-school-plus.js?v=20261208_7"></script>
+  <script src="roblox-3d-world.js?v=20261208_7"></script>
   <script>
     window.addEventListener('DOMContentLoaded', function() {
       if (window.roblox3D) {
         window.roblox3D.close = function() {
-          window.location.href = 'classic.html?v=20261208_6';
+          window.location.href = 'classic.html?v=20261208_7';
         };
         window.roblox3D.open();
       }
