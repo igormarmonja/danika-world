@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261208_4';
+  const ASSET_VER = '20261208_5';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -1006,9 +1006,17 @@
       const npc = (cfg.npcs || []).find(n => n.id === npcId);
       if (!npc || !npc.puzzle) return;
       this.closeDialog();
+      const taskKey = 'npc_' + npc.id;
       const sheet = document.getElementById('sp-challenge-sheet');
       const qText = document.getElementById('sp-q-text');
       const qOpts = document.getElementById('sp-q-options');
+      if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(taskKey)) {
+        qText.textContent = npc.puzzle.q;
+        qOpts.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(taskKey);
+        sheet.style.display = 'flex';
+        return;
+      }
+      this._activeChallengeTaskKey = taskKey;
       qText.textContent = npc.puzzle.q;
       this._pendingQuestCallback = () => {
         if (npc.enSpeak) this.speakEnglish(npc.enSpeak);
@@ -1287,9 +1295,17 @@
         return;
       }
       if (st.customPuzzle) {
+        const taskKey = 'st_' + st.id;
         const sheet = document.getElementById('sp-challenge-sheet');
         const qText = document.getElementById('sp-q-text');
         const qOpts = document.getElementById('sp-q-options');
+        if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(taskKey)) {
+          qText.textContent = st.customPuzzle.q;
+          qOpts.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(taskKey);
+          sheet.style.display = 'flex';
+          return;
+        }
+        this._activeChallengeTaskKey = taskKey;
         qText.textContent = st.customPuzzle.q;
         this._pendingQuestCallback = () => {
           if (st.customPuzzle.enSpeak) this.speakEnglish(st.customPuzzle.enSpeak);
@@ -1375,6 +1391,14 @@
       const sheet = document.getElementById('sp-challenge-sheet');
       const qText = document.getElementById('sp-q-text');
       const qOpts = document.getElementById('sp-q-options');
+      const taskKey = 'sq_' + (questId || (this.currentRoom + '_' + this.challengeIdx));
+      if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(taskKey)) {
+        qText.textContent = 'Завдання на паузі';
+        qOpts.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(taskKey);
+        sheet.style.display = 'flex';
+        return;
+      }
+      this._activeChallengeTaskKey = taskKey;
       const hubCh = (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.getRandomWorldChallenge)
         ? window.SPIRIT_LEARNING_HUB.getRandomWorldChallenge() : null;
       const ch = hubCh || this.challenges[this.challengeIdx % this.challenges.length];
@@ -1396,7 +1420,26 @@
         document.getElementById('sp-challenge-sheet').style.display = 'none';
         if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
         if (this._pendingQuestCallback) this._pendingQuestCallback();
-      } else { this.showToast('Спробуй інший варіант!'); }
+      } else {
+        const key = this._activeChallengeTaskKey || 'sq_generic';
+        if (window.SPIRIT_GUARD) {
+          window.SPIRIT_GUARD.lockFor5Min(key);
+          const qOpts = document.getElementById('sp-q-options');
+          if (qOpts) qOpts.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(key);
+          this.showToast(window.SPIRIT_GUARD.getLockMessage(key));
+        } else {
+          this.showToast('Неправильно! Наступна спроба через 5 хвилин.');
+        }
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      }
+    }
+
+    confirmDailyQuest(questId) {
+      const q = this.questDefs.find(x => x.id === questId);
+      if (!q) return;
+      const run = () => { this.completeQuest(questId); this.openQuestLog(); };
+      if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(q.title, run);
+      else run();
     }
 
     openQuestLog() {
@@ -1414,7 +1457,7 @@
               </div>
             </div>
             ${!done && q.isDaily
-              ? `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.completeQuest('${q.id}'); window.roblox3D.openQuestLog()">Виконано</button>`
+              ? `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.confirmDailyQuest('${q.id}')">Підтвердити (PIN)</button>`
               : (!done && open ? `<button class="sp-glass-pill sp-glass-btn" onclick="document.getElementById('sp-qlog-sheet').style.display='none'; window.roblox3D.switchRoom('${q.room}')">Перейти</button>` : '')}
           </div>`;
       }).join('');
@@ -1537,7 +1580,8 @@
           (window.SPIRIT_MUSIC_NOTES && window.SPIRIT_MUSIC_NOTES.isOpen) ||
           (window.SPIRIT_EXHIBITS && window.SPIRIT_EXHIBITS.isOpen) ||
           (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.isOpen) ||
-          (window.SPIRIT_SCHOOL_PLUS && window.SPIRIT_SCHOOL_PLUS.isOpen)
+          (window.SPIRIT_SCHOOL_PLUS && window.SPIRIT_SCHOOL_PLUS.isOpen) ||
+          (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isOpen)
         );
         if (!modalPaused) {
           this.update(dt);

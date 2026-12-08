@@ -522,6 +522,12 @@
         return;
       }
 
+      if (this.mode === 'quiz' && window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked('music_notes_quiz')) {
+        this.setFeedback(window.SPIRIT_GUARD.getLockMessage('music_notes_quiz'));
+        this.renderUI();
+        return;
+      }
+
       if (note.id === this.targetNote.id) {
         this.solvedCount++;
         const sc = document.getElementById('sp-mus-score');
@@ -540,13 +546,23 @@
           if (this.mode === 'quiz') this.nextQuizNote();
         }, 1250);
       } else {
-        this.setFeedback(`Це була нота ${note.ua}. Підказка: потрібна нота — ${this.targetNote.desc.toLowerCase()}!`);
+        if (window.SPIRIT_GUARD) {
+          window.SPIRIT_GUARD.lockFor5Min('music_notes_quiz');
+          this.setFeedback(`Це була нота ${note.ua}. ${window.SPIRIT_GUARD.getLockMessage('music_notes_quiz')}`);
+          this.renderUI();
+        } else {
+          this.setFeedback(`Це була нота ${note.ua}. Підказка: потрібна нота — ${this.targetNote.desc.toLowerCase()}!`);
+        }
       }
     }
 
     renderUI() {
       const body = document.getElementById('sp-mus-body');
       if (!body) return;
+      if (this.mode === 'quiz' && window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked('music_notes_quiz')) {
+        body.innerHTML = window.SPIRIT_GUARD.renderLockedHTML('music_notes_quiz');
+        return;
+      }
       const active = this.mode === 'quiz' ? this.targetNote : this.freeNote;
 
       body.innerHTML = `
@@ -860,8 +876,15 @@
       const fb = document.getElementById('sp-ex-fb');
       fb.textContent = '';
 
-      const indexed = ex.options.map((text, idx) => ({ text, isRight: idx === ex.correct })).sort(() => Math.random() - 0.5);
+      const exLockKey = 'ex_' + ex.id;
       const optsEl = document.getElementById('sp-ex-opts');
+      if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(exLockKey)) {
+        optsEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(exLockKey);
+        document.getElementById('sp-exhibit-overlay').style.display = 'flex';
+        return;
+      }
+
+      const indexed = ex.options.map((text, idx) => ({ text, isRight: idx === ex.correct })).sort(() => Math.random() - 0.5);
       optsEl.innerHTML = indexed.map((o, i) => `<button class="sp-ex-opt" data-ok="${o.isRight ? '1' : '0'}">${o.text}</button>`).join('');
 
       optsEl.querySelectorAll('.sp-ex-opt').forEach(btn => {
@@ -882,10 +905,10 @@
             fb.textContent = firstTime ? 'Молодець! Правильно! +20 монет і +20 XP!' : 'Чудово! Ти це вже знаєш на відмінно!';
             setTimeout(() => this.close(), 1200);
           } else {
-            btn.style.opacity = '0.35'; btn.disabled = true;
-            if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
-            fb.style.color = '#fda4af';
-            fb.textContent = 'Спробуй інший варіант — відповідь є в історії вище!';
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.applyWrongAnswerLock(exLockKey, optsEl, fb, '.sp-ex-opt');
+              setTimeout(() => { optsEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(exLockKey); }, 900);
+            }
           }
         };
       });

@@ -313,6 +313,8 @@
       if (!opts.includes(quizWord)) opts[0] = quizWord;
       opts.sort(() => Math.random() - 0.5);
 
+      const lockKey = 'lh_eng_' + s.id;
+      const locked = Boolean(window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(lockKey));
       body.innerHTML = `
         <button class="sp-lh-tab" onclick="window.SPIRIT_LEARNING_HUB.renderList()" style="margin-bottom:10px;">← Назад до тем</button>
         <div style="font-weight:900; font-size:1rem; color:#fde047; margin-bottom:8px;">${stripEmoji(s.title)} — Натисни на слово, щоб почути вимову!</div>
@@ -326,11 +328,13 @@
           `).join('')}
         </div>
         <div style="padding-top:10px; border-top:1px solid rgba(255,255,255,0.12);">
-          <div style="font-weight:900; font-size:0.94rem; color:#bae6fd; margin-bottom:6px;">
-            Міні-перевірка: Як англійською перекладається «${quizWord.uk}»?
-          </div>
-          ${opts.map((o, oi) => `<button class="sp-lh-opt" data-ok="${o.en === quizWord.en ? '1' : '0'}" data-oi="${oi}">${o.en} <span style="color:#94a3b8;font-size:0.78rem;">[${o.pron || ''}]</span></button>`).join('')}
-          <div id="lh-fb" style="min-height:22px; text-align:center; font-weight:800; margin-top:6px;"></div>
+          ${locked ? window.SPIRIT_GUARD.renderLockedHTML(lockKey) : `
+            <div style="font-weight:900; font-size:0.94rem; color:#bae6fd; margin-bottom:6px;">
+              Міні-перевірка: Як англійською перекладається «${quizWord.uk}»?
+            </div>
+            ${opts.map((o, oi) => `<button class="sp-lh-opt" data-ok="${o.en === quizWord.en ? '1' : '0'}" data-oi="${oi}">${o.en} <span style="color:#94a3b8;font-size:0.78rem;">[${o.pron || ''}]</span></button>`).join('')}
+            <div id="lh-fb" style="min-height:22px; text-align:center; font-weight:800; margin-top:6px;"></div>
+          `}
         </div>
       `;
       body.querySelectorAll('.lh-word-card').forEach(btn => {
@@ -339,19 +343,28 @@
           if (w) this.speak(w.en, 'en-US');
         };
       });
+      if (locked) return;
       body.querySelectorAll('.sp-lh-opt').forEach(btn => {
         btn.onclick = () => {
           const optObj = opts[Number(btn.dataset.oi)];
           if (optObj) this.speak(optObj.en, 'en-US');
           const fb = document.getElementById('lh-fb');
           if (btn.dataset.ok === '1') {
-            const first = this.awardLearningTask(s.id, 'Англійська', `${s.title} (${quizWord.en})`, 25, 25);
-            fb.style.color = '#4ade80';
-            fb.textContent = first ? `Супер! ${quizWord.en} = ${quizWord.uk}! +25 монет і +1 Зірка Знань!` : `Чудово! ${quizWord.en} = ${quizWord.uk}!`;
+            const approveWord = () => {
+              const first = this.awardLearningTask(s.id, 'Англійська', `${s.title} (${quizWord.en})`, 25, 25);
+              if (fb) {
+                fb.style.color = '#4ade80';
+                fb.textContent = first ? `Супер! Батьки підтвердили тему! +25 монет і +1 Зірка Знань!` : `Чудово! ${quizWord.en} = ${quizWord.uk}!`;
+              }
+            };
+            if (this.doneIds[s.id]) approveWord();
+            else if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(`Англійські слова: ${stripEmoji(s.title)}`, approveWord);
+            else approveWord();
           } else {
-            btn.style.opacity = '0.35'; btn.disabled = true;
-            fb.style.color = '#fda4af';
-            fb.textContent = 'Спробуй інше слово — підказка є у картках вище!';
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.applyWrongAnswerLock(lockKey, body, fb, '.sp-lh-opt');
+              setTimeout(() => this.openEnglishSet(idx), 950);
+            }
           }
         };
       });
@@ -363,6 +376,12 @@
       const body = document.getElementById('sp-lh-body');
       const isMath = key === 'mathPuzzles';
       const opts = (item.options || []).slice().sort(() => Math.random() - 0.5);
+
+      const qLockKey = 'lh_q_' + item.id;
+      if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(qLockKey)) {
+        body.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(qLockKey, `<button class="sp-lh-tab" onclick="window.SPIRIT_LEARNING_HUB.renderList()" style="margin-bottom:10px;">← Назад до списку</button>`);
+        return;
+      }
 
       body.innerHTML = `
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
@@ -390,10 +409,10 @@
             fb.style.color = '#4ade80';
             fb.textContent = (first ? 'Браво! +1 Зірка Знань! ' : 'Правильно! ') + (item.explanation || item.answer);
           } else {
-            btn.style.opacity = '0.35'; btn.disabled = true;
-            if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
-            fb.style.color = '#fda4af';
-            fb.textContent = 'Подумай ще трохи — спробуй інший варіант!';
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.applyWrongAnswerLock(qLockKey, body, fb, '.sp-lh-opt');
+              setTimeout(() => this.openQuizItem(key, idx), 950);
+            }
           }
         };
       });
@@ -403,6 +422,7 @@
       const p = (this.getCatalog().poems || [])[idx];
       if (!p) return;
       const body = document.getElementById('sp-lh-body');
+      const done = Boolean(this.doneIds[p.id]);
       body.innerHTML = `
         <button class="sp-lh-tab" onclick="window.SPIRIT_LEARNING_HUB.renderList()" style="margin-bottom:10px;">← Назад до віршиків</button>
         <div style="font-weight:900; font-size:1.05rem; color:#f9a8d4; margin-bottom:8px;">${stripEmoji(p.title)}</div>
@@ -411,7 +431,7 @@
         </div>
         <div style="display:flex; gap:9px; flex-wrap:wrap;">
           <button class="sp-lh-tab active" id="lh-poem-listen" style="border-color:#facc15; color:#fef08a;">Послухати віршик (−20 монет)</button>
-          <button class="sp-lh-tab" style="border-color:#4ade80; color:#bbf7d0;" id="lh-poem-done">Я прочитала віршик! (+20 монет)</button>
+          <button class="sp-lh-tab" style="border-color:#4ade80; color:#bbf7d0;" id="lh-poem-done">${done ? 'Віршик вже підтверджено!' : 'Я прочитала віршик! (PIN батьків)'}</button>
         </div>
         <div id="lh-fb" style="min-height:22px; font-weight:800; margin-top:8px;"></div>
       `;
@@ -421,10 +441,17 @@
         else this.speak(txt, 'uk-UA');
       };
       body.querySelector('#lh-poem-done').onclick = () => {
-        const first = this.awardLearningTask(p.id, 'Віршик', p.title, 20, 25);
-        const fb = document.getElementById('lh-fb');
-        fb.style.color = '#4ade80';
-        fb.textContent = first ? 'Молодець! +20 монет і +1 Зірка Знань!' : 'Чудове читання!';
+        const approvePoem = () => {
+          const first = this.awardLearningTask(p.id, 'Віршик', p.title, 20, 25);
+          const fb = document.getElementById('lh-fb');
+          if (fb) {
+            fb.style.color = '#4ade80';
+            fb.textContent = first ? 'Молодець! Батьки підтвердили віршик! +20 монет і +1 Зірка Знань!' : 'Чудове читання!';
+          }
+        };
+        if (done) approvePoem();
+        else if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(`Віршик: ${stripEmoji(p.title)}`, approvePoem);
+        else approvePoem();
       };
     }
   }

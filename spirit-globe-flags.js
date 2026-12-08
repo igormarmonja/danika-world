@@ -433,6 +433,14 @@
 
     spinForCountry() {
       clearTimeout(this.spinTimeout);
+      const bodyEl = document.getElementById('sp-gl-body');
+      if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked('globe_quiz')) {
+        this.stage = 'locked';
+        this.spinSpeed = 0.6;
+        this.setFeedback(window.SPIRIT_GUARD.getLockMessage('globe_quiz'));
+        if (bodyEl) bodyEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML('globe_quiz');
+        return;
+      }
       this.stage = 'spinning';
       this.spinSpeed = 10.5;
       this.setFeedback('');
@@ -453,7 +461,6 @@
 
       const wrapEl = document.getElementById('sp-gl-country-wrap');
       const mapEl = document.getElementById('sp-gl-map-box');
-      const bodyEl = document.getElementById('sp-gl-body');
       bodyEl.innerHTML = `<div style="text-align:center; padding:16px; color:#94a3b8; font-weight:800;">Земля обертається... Обираємо країну на карті!</div>`;
       if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
 
@@ -509,10 +516,12 @@
           if (btn.dataset.pick === c.id) {
             this.onRoundSolved();
           } else {
-            btn.style.opacity = '0.35';
-            btn.disabled = true;
-            if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
-            this.setFeedback('Це прапор іншої країни — спробуй ще раз!');
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.lockFor5Min('globe_quiz');
+              this.setFeedback(window.SPIRIT_GUARD.getLockMessage('globe_quiz'));
+              bodyEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML('globe_quiz');
+              if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+            }
           }
         };
       });
@@ -551,10 +560,12 @@
           if (btn.dataset.pick === c.id) {
             this.onRoundSolved();
           } else {
-            btn.style.opacity = '0.35';
-            btn.disabled = true;
-            if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
-            this.setFeedback('Не ця країна — поглянь на прапор і на карту, спробуй ще!');
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.lockFor5Min('globe_quiz');
+              this.setFeedback(window.SPIRIT_GUARD.getLockMessage('globe_quiz'));
+              bodyEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML('globe_quiz');
+              if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+            }
           }
         };
       });
@@ -647,7 +658,14 @@
             `;
             bodyEl.querySelector('#gl-next-after-cap').onclick = () => this.spinForCountry();
           } else {
-            this.setFeedback('Не зовсім — спробуй інше місто!');
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.lockFor5Min('globe_quiz');
+              this.setFeedback(window.SPIRIT_GUARD.getLockMessage('globe_quiz'));
+              bodyEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML('globe_quiz');
+              if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+            } else {
+              this.setFeedback('Не зовсім — спробуй інше місто!');
+            }
           }
         };
       });

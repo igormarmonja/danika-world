@@ -527,18 +527,25 @@
           <div style="font-size:0.82rem; color:#cbd5e1; margin:10px 0;">${book.tip}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
             <button class="sp-sp-btn active" id="sp-poem-listen" style="border-color:#facc15; color:#fef08a;">Послухати віршик (−20 монет)</button>
-            <button class="sp-sp-btn primary" id="sp-poem-ok">${done ? 'Віршик вже вивчено! Прочитати ще раз' : 'Я вивчила віршик! (+25 монет і +1 Зірка)'}</button>
+            <button class="sp-sp-btn primary" id="sp-poem-ok">${done ? 'Віршик вже вивчено! Прочитати ще раз' : 'Я вивчила віршик! (Підтвердження батьків)'}</button>
           </div>
           <div id="sp-book-fb" style="min-height:24px; font-weight:800; margin-top:10px;"></div>
         `;
         body.querySelector('#sp-poem-listen').onclick = () => this.speakPaid(book.lines.join('. '), 'uk-UA');
         body.querySelector('#sp-poem-ok').onclick = () => {
-          const first = this.rewardOnce('booksDone', book.id, 'Віршик', book.title, 25, 25);
-          const fb = document.getElementById('sp-book-fb');
-          fb.style.color = '#4ade80';
-          fb.textContent = first
-            ? 'Браво, Даніко! Ти вивчила віршик! +25 монет і +1 Зірка Знань!'
-            : 'Чудове виразне читання! Шукай інші книги на полицях бібліотеки!';
+          const confirmFn = () => {
+            const first = this.rewardOnce('booksDone', book.id, 'Віршик', book.title, 25, 25);
+            const fb = document.getElementById('sp-book-fb');
+            if (fb) {
+              fb.style.color = '#4ade80';
+              fb.textContent = first
+                ? 'Браво, Даніко! Батьки підтвердили віршик! +25 монет і +1 Зірка Знань!'
+                : 'Чудове виразне читання! Шукай інші книги на полицях бібліотеки!';
+            }
+          };
+          if (done) confirmFn();
+          else if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(book.title, confirmFn);
+          else confirmFn();
         };
       } else {
         // 5 нових англійських слів + перевірка всіх 5 слів!
@@ -571,6 +578,12 @@
             });
             body.querySelector('#sp-eng-start').onclick = () => renderEngView(true);
           } else {
+            const quizLockKey = 'eng_book_' + book.id;
+            if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(quizLockKey)) {
+              body.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(quizLockKey, `<button class="sp-sp-btn" id="sp-eng-back" style="margin-bottom:8px;">Повторити картки слів</button>`);
+              body.querySelector('#sp-eng-back').onclick = () => renderEngView(false);
+              return;
+            }
             const target = this.engQuizQueue[this.engQuizPos];
             const opts = book.words.slice().sort(() => Math.random() - 0.5);
             body.innerHTML = `
@@ -597,25 +610,30 @@
                 if (btn.dataset.ok === '1') {
                   this.engQuizPos++;
                   if (this.engQuizPos >= this.engQuizQueue.length) {
-                    const first = this.rewardOnce('booksDone', book.id, 'Англійська', book.title, 30, 30);
-                    body.innerHTML = `
-                      <div style="text-align:center; padding:18px 10px;">
-                        <div style="font-size:1.25rem; font-weight:900; color:#4ade80;">Чудово! Усі 5 слів вивчено!</div>
-                        <div style="color:#fef9c3; margin:10px 0 16px; font-weight:700;">
-                          ${first ? 'Ти отримала +30 монет і +1 Зірку Знань!' : 'Ти справжня майстриня англійської!'}
+                    const finalizeEng = () => {
+                      const first = this.rewardOnce('booksDone', book.id, 'Англійська', book.title, 30, 30);
+                      body.innerHTML = `
+                        <div style="text-align:center; padding:18px 10px;">
+                          <div style="font-size:1.25rem; font-weight:900; color:#4ade80;">Чудово! Усі 5 слів підтверджено!</div>
+                          <div style="color:#fef9c3; margin:10px 0 16px; font-weight:700;">
+                            ${first ? 'Ти отримала +30 монет і +1 Зірку Знань!' : 'Ти справжня майстриня англійської!'}
+                          </div>
+                          <button class="sp-sp-btn primary" onclick="window.SPIRIT_SCHOOL_PLUS.close()">Повернутися в бібліотеку</button>
                         </div>
-                        <button class="sp-sp-btn primary" onclick="window.SPIRIT_SCHOOL_PLUS.close()">Повернутися в бібліотеку</button>
-                      </div>
-                    `;
+                      `;
+                    };
+                    if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(`Підтвердити вивчення 5 слів: ${book.title}`, finalizeEng);
+                    else finalizeEng();
                   } else {
                     fb.style.color = '#4ade80';
                     fb.textContent = `Правильно! ${target.en} = ${target.uk}!`;
                     setTimeout(() => renderEngView(true), 650);
                   }
                 } else {
-                  btn.style.opacity = '0.35'; btn.disabled = true;
-                  fb.style.color = '#fda4af';
-                  fb.textContent = 'Спробуй інше слово!';
+                  if (window.SPIRIT_GUARD) {
+                    window.SPIRIT_GUARD.applyWrongAnswerLock(quizLockKey, body, fb, '.sp-sp-opt');
+                    setTimeout(() => renderEngView(true), 900);
+                  }
                 }
               };
             });
@@ -679,7 +697,7 @@
         </div>
         <div style="margin-top:14px; display:flex; gap:10px; flex-wrap:wrap;">
           <button class="sp-sp-btn primary" id="sp-coach-confirm" style="flex:1;">
-            ${done ? 'Завдання вже зараховано! (Виконати ще раз)' : `Виконано в реальному житті! (+${m.coins} монет і +1 Зірка)`}
+            ${done ? 'Завдання вже зараховано! (Повторити)' : `Виконано! Підтвердження батьків (PIN) • +${m.coins} монет`}
           </button>
         </div>
         <div id="sp-coach-fb" style="min-height:24px; font-weight:800; margin-top:10px; text-align:center;"></div>
@@ -707,12 +725,19 @@
         this.speakPaid(`${m.title}. ${m.desc}`, 'uk-UA');
       };
       body.querySelector('#sp-coach-confirm').onclick = () => {
-        const first = this.rewardOnce('coachDone', m.id, 'Фізкультура / Дім', m.title, m.coins, 30);
-        const fb = document.getElementById('sp-coach-fb');
-        fb.style.color = '#4ade80';
-        fb.textContent = first
-          ? `Ура! Фізрук Олександр пишається тобою! +${m.coins} монет і +1 Зірка Знань!`
-          : 'Супер! Ти справжня спортсменка та помічниця!';
+        const approve = () => {
+          const first = this.rewardOnce('coachDone', m.id, 'Фізкультура / Дім', m.title, m.coins, 30);
+          const fb = document.getElementById('sp-coach-fb');
+          if (fb) {
+            fb.style.color = '#4ade80';
+            fb.textContent = first
+              ? `Ура! Батьки підтвердили завдання! +${m.coins} монет і +1 Зірка Знань!`
+              : 'Супер! Ти справжня спортсменка та помічниця!';
+          }
+        };
+        if (done) approve();
+        else if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(`Фізрук: ${m.title}`, approve);
+        else approve();
       };
     }
 
@@ -739,6 +764,7 @@
 
       const body = document.getElementById('sp-sp-body');
       const solved = Boolean(this.state.logicDone && this.state.logicDone[pz.id]);
+      const locked = Boolean(window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(pz.id));
       body.innerHTML = `
         <div class="sp-bf-dots" style="margin-top:0; margin-bottom:10px;">
           ${LOGIC_PUZZLES.map((p, i) => {
@@ -750,22 +776,25 @@
         <div class="sp-logic-img-wrap">
           <img src="${pz.img}?v=20261208_3" alt="${pz.title}">
         </div>
-        <div style="font-weight:900; font-size:0.96rem; color:#fef08a; margin-bottom:8px;">${pz.q}</div>
-        <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
-          ${pz.options.map((opt, idx) => `
-            <button class="sp-sp-opt" style="margin:0; text-align:center;" data-idx="${idx}">${opt}</button>
-          `).join('')}
-        </div>
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <div style="display:flex; gap:8px; flex-wrap:wrap;">
-            <button class="sp-sp-btn" id="sp-logic-hint-btn">Підказка</button>
-            <button class="sp-sp-btn active" id="sp-logic-voice-btn" style="border-color:#facc15; color:#fef08a;">Озвучити задачу (−20 монет)</button>
+        ${locked ? window.SPIRIT_GUARD.renderLockedHTML(pz.id) : `
+          <div style="font-weight:900; font-size:0.96rem; color:#fef08a; margin-bottom:8px;">${pz.q}</div>
+          <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
+            ${pz.options.map((opt, idx) => `
+              <button class="sp-sp-opt" style="margin:0; text-align:center;" data-idx="${idx}">${opt}</button>
+            `).join('')}
           </div>
-          <button class="sp-sp-btn active" onclick="window.SPIRIT_SCHOOL_PLUS.logicIdx=(window.SPIRIT_SCHOOL_PLUS.logicIdx+1)%${LOGIC_PUZZLES.length}; window.SPIRIT_SCHOOL_PLUS.renderLogicPuzzle()">Наступна задачка →</button>
-        </div>
-        <div id="sp-logic-fb" style="min-height:26px; font-weight:800; font-size:0.88rem; margin-top:8px; line-height:1.4;"></div>
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
+            <div style="display:flex; gap:8px; flex-wrap:wrap;">
+              <button class="sp-sp-btn" id="sp-logic-hint-btn">Підказка</button>
+              <button class="sp-sp-btn active" id="sp-logic-voice-btn" style="border-color:#facc15; color:#fef08a;">Озвучити задачу (−20 монет)</button>
+            </div>
+            <button class="sp-sp-btn active" onclick="window.SPIRIT_SCHOOL_PLUS.logicIdx=(window.SPIRIT_SCHOOL_PLUS.logicIdx+1)%${LOGIC_PUZZLES.length}; window.SPIRIT_SCHOOL_PLUS.renderLogicPuzzle()">Наступна задачка →</button>
+          </div>
+          <div id="sp-logic-fb" style="min-height:26px; font-weight:800; font-size:0.88rem; margin-top:8px; line-height:1.4;"></div>
+        `}
       `;
 
+      if (locked) return;
       const fb = document.getElementById('sp-logic-fb');
       body.querySelector('#sp-logic-hint-btn').onclick = () => {
         fb.style.color = '#bae6fd';
@@ -784,10 +813,10 @@
             const dots = body.querySelectorAll('.sp-bf-dot');
             if (dots[this.logicIdx]) dots[this.logicIdx].classList.add('done');
           } else {
-            btn.style.opacity = '0.35'; btn.disabled = true;
-            if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
-            fb.style.color = '#fda4af';
-            fb.textContent = 'Не зовсім! Спробуй ще або натисни «Підказка»!';
+            if (window.SPIRIT_GUARD) {
+              window.SPIRIT_GUARD.applyWrongAnswerLock(pz.id, body, fb, '.sp-sp-opt');
+              setTimeout(() => this.renderLogicPuzzle(), 950);
+            }
           }
         };
       });
@@ -849,7 +878,7 @@
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <button class="sp-sp-btn" onclick="window.SPIRIT_SCHOOL_PLUS.bfIndex=(window.SPIRIT_SCHOOL_PLUS.bfIndex+9)%10; window.SPIRIT_SCHOOL_PLUS.renderButterflies()">← Попередній</button>
             <button class="sp-sp-btn active" id="sp-bf-voice" style="border-color:#facc15; color:#fef08a;">Озвучити факт (−20 монет)</button>
-            <button class="sp-sp-btn primary" id="sp-bf-learn">${isDone ? 'Запам’ятала!' : 'Запам’ятала! (+10 монет)'}</button>
+            <button class="sp-sp-btn primary" id="sp-bf-learn">${isDone ? 'Запам’ятала!' : 'Запам’ятала! (PIN батьків)'}</button>
             <button class="sp-sp-btn" onclick="window.SPIRIT_SCHOOL_PLUS.bfIndex=(window.SPIRIT_SCHOOL_PLUS.bfIndex+1)%10; window.SPIRIT_SCHOOL_PLUS.renderButterflies()">Наступний →</button>
           </div>
           <div class="sp-bf-dots">
@@ -862,27 +891,39 @@
         `;
         body.querySelector('#sp-bf-voice').onclick = () => this.speakPaid(`${bf.name}. Живе: ${bf.region}. ${bf.power}`, 'uk-UA');
         body.querySelector('#sp-bf-learn').onclick = () => {
-          this.state.butterfliesStudied = this.state.butterfliesStudied || {};
-          const first = !this.state.butterfliesStudied[bf.id];
-          this.state.butterfliesStudied[bf.id] = true;
-          this.saveState();
-          const newCnt = BUTTERFLIES.filter(b => this.state.butterfliesStudied[b.id]).length;
-          if (first && window.roblox3D) {
-            window.roblox3D.awardCoins(10);
-            window.roblox3D.awardXP(10);
-          }
-          if (first && (newCnt === 5 || newCnt === 10) && window.SPIRIT_REWARDS) {
-            window.SPIRIT_REWARDS.recordLearning('Біологія', `Вивчила ${newCnt} видів метеликів світу!`);
-            if (window.confetti) window.confetti({ particleCount: 70, spread: 75 });
-          }
-          const fb = document.getElementById('sp-bf-fb');
-          fb.style.color = '#4ade80';
-          fb.textContent = (first && (newCnt === 5 || newCnt === 10))
-            ? `Супер! Вивчено ${newCnt} метеликів — ти отримала +1 Зірку Знань!`
-            : `Запам’ятали метелика «${bf.name}» (${newCnt}/10)!`;
-          setTimeout(() => this.renderButterflies(), 900);
+          const confirmStudy = () => {
+            this.state.butterfliesStudied = this.state.butterfliesStudied || {};
+            const first = !this.state.butterfliesStudied[bf.id];
+            this.state.butterfliesStudied[bf.id] = true;
+            this.saveState();
+            const newCnt = BUTTERFLIES.filter(b => this.state.butterfliesStudied[b.id]).length;
+            if (first && window.roblox3D) {
+              window.roblox3D.awardCoins(10);
+              window.roblox3D.awardXP(10);
+            }
+            if (first && (newCnt === 5 || newCnt === 10) && window.SPIRIT_REWARDS) {
+              window.SPIRIT_REWARDS.recordLearning('Біологія', `Вивчила ${newCnt} видів метеликів світу!`);
+              if (window.confetti) window.confetti({ particleCount: 70, spread: 75 });
+            }
+            const fb = document.getElementById('sp-bf-fb');
+            if (fb) {
+              fb.style.color = '#4ade80';
+              fb.textContent = (first && (newCnt === 5 || newCnt === 10))
+                ? `Супер! Вивчено ${newCnt} метеликів — ти отримала +1 Зірку Знань!`
+                : `Запам’ятали метелика «${bf.name}» (${newCnt}/10)!`;
+            }
+            setTimeout(() => this.renderButterflies(), 900);
+          };
+          if (isDone) confirmStudy();
+          else if (window.SPIRIT_GUARD) window.SPIRIT_GUARD.requireParentPin(`Метелик: ${bf.name}`, confirmStudy);
+          else confirmStudy();
         };
       } else {
+        const bfLockKey = 'bf_quiz_round';
+        if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(bfLockKey)) {
+          body.innerHTML = `${tabsHtml}${window.SPIRIT_GUARD.renderLockedHTML(bfLockKey)}`;
+          return;
+        }
         const target = this.bfQuizTarget || BUTTERFLIES[0];
         const wrong = BUTTERFLIES.filter(b => b.id !== target.id).sort(() => Math.random() - 0.5).slice(0, 3);
         const opts = [target].concat(wrong).sort(() => Math.random() - 0.5);
@@ -921,10 +962,10 @@
               fb.textContent = `Браво! Це ${target.name} (${target.latin})! +20 монет!`;
               setTimeout(() => this.nextButterflyQuiz(), 1100);
             } else {
-              btn.style.opacity = '0.35'; btn.disabled = true;
-              if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
-              fb.style.color = '#fda4af';
-              fb.textContent = 'Спробуй іншу назву — подивись на підказку під фото!';
+              if (window.SPIRIT_GUARD) {
+                window.SPIRIT_GUARD.applyWrongAnswerLock(bfLockKey, body, fb, '.sp-sp-opt');
+                setTimeout(() => this.renderButterflies(), 950);
+              }
             }
           };
         });

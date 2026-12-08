@@ -195,6 +195,18 @@
       }, 850);
     }
 
+    failPuzzleAttempt(spec, bodyEl, hintMsg) {
+      const lockKey = 'pz_' + (spec.shardId || spec.title || 'generic');
+      if (window.SPIRIT_GUARD) {
+        window.SPIRIT_GUARD.lockFor5Min(lockKey);
+        this.setFeedback(hintMsg || window.SPIRIT_GUARD.getLockMessage(lockKey));
+        if (bodyEl) bodyEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(lockKey);
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      } else {
+        this.setFeedback(hintMsg || 'Неправильно! Наступна спроба через 5 хвилин.');
+      }
+    }
+
     // Головна точка входу для відкриття будь-якої з 6 інтерактивних головоломок
     open(puzzleSpec, onSolved) {
       this.ensureStylesAndDOM();
@@ -210,6 +222,13 @@
 
       if (titleEl) titleEl.textContent = puzzleSpec.title || 'Таємна Головоломка';
       if (ov) ov.style.display = 'flex';
+
+      const lockKey = 'pz_' + (puzzleSpec.shardId || puzzleSpec.title || 'generic');
+      if (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isLocked(lockKey)) {
+        if (catEl) catEl.textContent = 'Пауза 5 хв';
+        bodyEl.innerHTML = window.SPIRIT_GUARD.renderLockedHTML(lockKey);
+        return;
+      }
 
       if (puzzleSpec.kind === 'safe_dial') {
         if (catEl) catEl.textContent = 'Математичний Сейф';
@@ -272,7 +291,7 @@
           if (dials[0] === cfg.code[0] && dials[1] === cfg.code[1] && dials[2] === cfg.code[2]) {
             this.winPuzzle(`Сейф відімкнено (код ${cfg.code.join('')})`, 'Математика');
           } else {
-            this.setFeedback('Код не підійшов! Перевір приклади у підказках ще раз.');
+            this.failPuzzleAttempt(spec, bodyEl, 'Код не підійшов! Наступна спроба через 5 хвилин.');
           }
         };
       };
@@ -344,7 +363,7 @@
             this.speak(target.toLowerCase(), 'en-US');
             this.winPuzzle(`Англійське слово: ${target} (${cfg.ua})`, 'Англійська');
           } else {
-            this.setFeedback('Поки не зовсім так — натисни «Прослухати» і перевір порядок літер!');
+            this.failPuzzleAttempt(spec, bodyEl, 'Слово складено неправильно! Наступна спроба через 5 хвилин.');
           }
         };
       };
@@ -405,9 +424,7 @@
                 this.winPuzzle(`З’єднано ${pairs.length} мовні пари (${pairs.map(p => p.speak).join(', ')})`, 'Іспанська + Англійська');
               }
             } else {
-              this.setFeedback('Ці картки не збігаються — спробуй іншу пару!');
-              selL = null;
-              redraw();
+              this.failPuzzleAttempt(spec, bodyEl, 'Картки не збіглися! Наступна спроба через 5 хвилин.');
             }
           };
         });
@@ -460,9 +477,7 @@
           if (picked.slice().sort().join('+') === needPair) {
             this.winPuzzle(`Алхімія: отримано ${targetName}`, 'Наука');
           } else {
-            this.setFeedback('Вийшов інший колір! Спробуй іншу комбінацію двох колб.');
-            picked = [];
-            redraw();
+            this.failPuzzleAttempt(spec, bodyEl, 'Вийшов інший колір! Наступна спроба через 5 хвилин.');
           }
         };
       };
@@ -491,7 +506,7 @@
           if (btn.dataset.opt === String(cfg.answer)) {
             this.winPuzzle(`Логічний ряд: ${cfg.seq.join(', ')} → ${cfg.answer}`, 'Логіка');
           } else {
-            this.setFeedback('Подумай ще трохи — подивись, на скільки змінюються сусідні числа!');
+            this.failPuzzleAttempt(spec, bodyEl, 'Неправильне число! Наступна спроба через 5 хвилин.');
           }
         };
       });
@@ -537,7 +552,7 @@
           if (h === cfg.targetH && m === cfg.targetM) {
             this.winPuzzle(`Годинник налаштовано на ${h}:${pad(m)}`, 'Час і Математика');
           } else {
-            this.setFeedback('Стрілки показують інший час — покрути години або хвилини!');
+            this.failPuzzleAttempt(spec, bodyEl, 'Стрілки показують інший час! Наступна спроба через 5 хвилин.');
           }
         };
       };
