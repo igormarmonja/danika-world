@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261208_5';
+  const ASSET_VER = '20261208_6';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
