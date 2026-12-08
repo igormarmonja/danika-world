@@ -24,20 +24,32 @@
     door: `<svg viewBox="0 0 24 24" fill="none"><path d="M6 20V5.5A1.5 1.5 0 017.5 4h9A1.5 1.5 0 0118 5.5V20M4 20h16" stroke="#BAE6FD" stroke-width="1.8" stroke-linecap="round"/><circle cx="14.5" cy="12.5" r="1.2" fill="#FDE047"/></svg>`,
     talk: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 6.5A2.5 2.5 0 017 4h10a2.5 2.5 0 012.5 2.5v7A2.5 2.5 0 0117 16h-5.5L7 19.5V16A2.5 2.5 0 014.5 13.5v-7z" fill="rgba(244,114,182,0.28)" stroke="#FBCFE8" stroke-width="1.7" stroke-linejoin="round"/></svg>`,
     check: `<svg viewBox="0 0 24 24" fill="none"><path d="M5 12.5l4.5 4.5L19 7.5" stroke="#4ADE80" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
-    pin: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 10-13 0c0 5.2 6.5 11 6.5 11z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.7"/><circle cx="12" cy="10" r="2.3" fill="#FFFFFF"/></svg>`
+    pin: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 10-13 0c0 5.2 6.5 11 6.5 11z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.7"/><circle cx="12" cy="10" r="2.3" fill="#FFFFFF"/></svg>`,
+    bag: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 9V7a5 5 0 0110 0v2" stroke="#FDE047" stroke-width="1.9" stroke-linecap="round"/><rect x="4.5" y="9" width="15" height="11.5" rx="3" fill="rgba(250,204,21,0.22)" stroke="#FEF08A" stroke-width="1.8"/><path d="M9.5 13.5h5" stroke="#FEF9C3" stroke-width="1.8" stroke-linecap="round"/></svg>`,
+    menu: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/></svg>`,
+    book: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 5.5A2.5 2.5 0 017 3h11.5v16H7a2.5 2.5 0 00-2.5 2V5.5z" fill="rgba(56,189,248,0.24)" stroke="#BAE6FD" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 19h11.5M9 8h6M9 11.5h4.5" stroke="#E0F2FE" stroke-width="1.6" stroke-linecap="round"/></svg>`
   };
   window.SPIRIT_ICONS = ICONS;
 
-  // 2. ПРЕДМЕТИ ІНВЕНТАРЮ (КЛЮЧІ, РЕЦЕПТИ, КРИСТАЛИ, СМАКОЛИКИ)
+  // 2. ПРЕДМЕТИ ІНВЕНТАРЮ (КЛЮЧІ, РЕЦЕПТИ, КРИСТАЛИ, СМАКОЛИКИ — У РЮКЗАЧКУ ДАНІКИ!)
   window.SPIRIT_ITEMS = {
-    key_attic:      { id: 'key_attic',      name: 'Срібний Ключ Горища', icon: 'key',     color: '#e2e8f0' },
-    golden_recipe:  { id: 'golden_recipe',  name: 'Золотий Рецепт',      icon: 'scroll',  color: '#fde047' },
-    star_crystal:   { id: 'star_crystal',   name: 'Зоряний Кристал',     icon: 'sparkle', color: '#38bdf8' },
-    key_lighthouse: { id: 'key_lighthouse', name: 'Ключ від Маяка',      icon: 'key',     color: '#facc15' },
-    golden_bone:    { id: 'golden_bone',    name: 'Золота Кісточка',     icon: 'paw',     color: '#fbbf24' },
-    fresh_mango:    { id: 'fresh_mango',    name: 'Тропічне Манго',      icon: 'star',    color: '#fb923c' },
-    vip_card:       { id: 'vip_card',       name: 'VIP-Картка Готелю',   icon: 'key',     color: '#f472b6' },
-    crystal_gem:    { id: 'crystal_gem',    name: 'Королівський Кристал',icon: 'sparkle', color: '#c084fc' }
+    key_attic:         { id: 'key_attic',         name: 'Срібний Ключ Горища',     icon: 'key',     color: '#e2e8f0', hint: 'Відмикає таємні двері на 2-му поверсі Вілли!' },
+    golden_recipe:     { id: 'golden_recipe',     name: 'Золотий Рецепт',          icon: 'scroll',  color: '#fde047', hint: 'Віднеси Пекарю Пепе у Віллі!' },
+    star_crystal:      { id: 'star_crystal',      name: 'Зоряний Кристал',         icon: 'sparkle', color: '#38bdf8', hint: 'Віднеси Вчителю Матео в Академії!' },
+    key_lighthouse:    { id: 'key_lighthouse',    name: 'Ключ від Маяка',          icon: 'key',     color: '#facc15', hint: 'Відмикає двері на 2-му поверсі Маяка!' },
+    golden_bone:       { id: 'golden_bone',       name: 'Золота Кісточка',         icon: 'paw',     color: '#fbbf24', hint: 'Віднеси Софії в Мега-Парку в обмін на ключ!' },
+    fresh_mango:       { id: 'fresh_mango',       name: 'Тропічне Манго',          icon: 'star',    color: '#fb923c', hint: 'Віднеси Бармену Ніко в Гранд-Готелі!' },
+    vip_card:          { id: 'vip_card',          name: 'VIP-Картка Готелю',       icon: 'key',     color: '#f472b6', hint: 'Відмикає таємний VIP-портал Гранд-Готелю!' },
+    crystal_gem:       { id: 'crystal_gem',       name: 'Королівський Кристал',    icon: 'sparkle', color: '#c084fc', hint: 'Віднеси Дизайнерці Хлої у Бутіку!' },
+    magic_lens:        { id: 'magic_lens',        name: 'Чарівна Лупа Біолога',    icon: 'sparkle', color: '#7dd3fc', hint: 'Віднеси Вчителю Матео на 2-й поверх Школи!' },
+    key_school_secret: { id: 'key_school_secret', name: 'Золотий Ключ Знань',      icon: 'key',     color: '#38bdf8', hint: 'Відмикає таємні двері Шкільної Бібліотеки в Академію!' },
+    sweet_berry:       { id: 'sweet_berry',       name: 'Солодка Полуничка',       icon: 'star',    color: '#f43f5e', hint: 'Віднеси Пекарю Пепе в Пекарні Меркадони!' },
+    key_merc_storage:  { id: 'key_merc_storage',  name: 'Картка Складу Меркадони', icon: 'key',     color: '#4ade80', hint: 'Відмикає таємні двері на 2-му поверсі Складу!' },
+    key_park_gazebo:   { id: 'key_park_gazebo',   name: 'Ключ Водоспаду Бажань',   icon: 'key',     color: '#4ade80', hint: 'Відмикає Секретну Браму в Зоні 6 Мега-Парку!' },
+    rainbow_token:     { id: 'rainbow_token',     name: 'Веселковий Жетон',        icon: 'star',    color: '#f472b6', hint: 'Віднеси Ніколь у Чачі Пірулі в обмін на ключ!' },
+    key_chachi_vip:    { id: 'key_chachi_vip',    name: 'VIP-Ключ Святкової Сцени',icon: 'key',     color: '#f472b6', hint: 'Відмикає Таємну Ложу Сюрпризів у Чачі Пірулі!' },
+    golden_wheat:      { id: 'golden_wheat',      name: 'Золотий Колосок Пшениці', icon: 'sparkle', color: '#fde047', hint: 'Віднеси Пані Олені у Залі 1 Музею України!' },
+    key_ukraine_vault: { id: 'key_ukraine_vault', name: 'Ключ Скарбниці України',  icon: 'key',     color: '#ffd700', hint: 'Відмикає Таємний Портал Карпат у Бутік Скарбів!' }
   };
 
   // 3. СПРАВЖНІ ДВОПОВЕРХОВІ SPIRITFARER-СВІТИ З ДВЕРИМА, СХОДАМИ, ЖИВИМИ NPC, КЛЮЧАМИ ТА СХОВАНКАМИ!
@@ -570,33 +582,34 @@
 
   window.getSpiritWardrobe = function () {
     const danika = [
-      { id: 'gandia_polo', title: 'Поло Colegio Abecé', cost: 0, reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_base.jpg', crop: { x: 0, y: 0, w: 1, h: 1 } },
-      { id: 'kawaii_hoodie', title: 'Полуничне Худі', cost: 40, reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0, y: 0.5, w: 0.5, h: 0.5 } },
-      { id: 'princess_rose', title: 'Принцеса Троянд', cost: 65, reqLevel: 2, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0, y: 0, w: 0.5, h: 0.5 } },
-      { id: 'fairy_sky', title: 'Небесна Фея', cost: 85, reqLevel: 2, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0.5, y: 0, w: 0.5, h: 0.5 } },
-      { id: 'teacher_suit', title: 'Вчителька Академії', cost: 100, reqLevel: 3, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } }
+      { id: 'gandia_polo',   title: 'Поло Colegio Abecé', cost: 0,  reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_base.jpg', crop: { x: 0, y: 0, w: 1, h: 1 } },
+      { id: 'kawaii_hoodie', title: 'Полуничне Худі',     cost: 15, reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0, y: 0.5, w: 0.5, h: 0.5 } },
+      { id: 'princess_rose', title: 'Принцеса Троянд',    cost: 25, reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0, y: 0, w: 0.5, h: 0.5 } },
+      { id: 'fairy_sky',     title: 'Небесна Фея',        cost: 30, reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0.5, y: 0, w: 0.5, h: 0.5 } },
+      { id: 'teacher_suit',  title: 'Вчителька Академії', cost: 35, reqLevel: 1, src: 'assets/characters/pixar/danika_pixar_outfits.jpg', crop: { x: 0.5, y: 0.5, w: 0.5, h: 0.5 } }
     ];
     if (typeof DEFAULT_APP_DATA !== 'undefined' && DEFAULT_APP_DATA.wardrobe && Array.isArray(DEFAULT_APP_DATA.wardrobe.danikaOutfits)) {
       DEFAULT_APP_DATA.wardrobe.danikaOutfits.forEach((o, idx) => {
         if (o.id === 'danika_abece') return;
         const cleanTitle = String(o.title || o.id).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
+        const balancedCost = idx < 18 ? 20 : (idx < 36 ? 30 : 45);
         danika.push({
-          id: o.id, title: cleanTitle, cost: Math.max(25, Math.min(160, o.cost || 45)),
-          reqLevel: idx < 10 ? 1 : (idx < 25 ? 2 : 3),
+          id: o.id, title: cleanTitle, cost: balancedCost,
+          reqLevel: idx < 28 ? 1 : 2,
           src: o.img, thumb: o.tileIcon || o.img, crop: { x: 0, y: 0, w: 1, h: 1 }, isPngSprite: true
         });
       });
     }
     const bruno = [
-      { id: 'custom_bruno', title: 'Справжній Бруно', cost: 0, reqLevel: 1, src: 'assets/characters/pixar/bruno_idle_custom.png', crop: { x: 0, y: 0, w: 1, h: 1 } },
-      { id: 'king_crown', title: 'Король Бруно', cost: 50, reqLevel: 2, src: 'assets/characters/pixar/bruno_pixar_sheet.jpg', crop: { x: 0.5, y: 0, w: 0.5, h: 0.5 } }
+      { id: 'custom_bruno', title: 'Справжній Бруно', cost: 0,  reqLevel: 1, src: 'assets/characters/pixar/bruno_idle_custom.png', crop: { x: 0, y: 0, w: 1, h: 1 } },
+      { id: 'king_crown',   title: 'Король Бруно',    cost: 25, reqLevel: 1, src: 'assets/characters/pixar/bruno_pixar_sheet.jpg', crop: { x: 0.5, y: 0, w: 0.5, h: 0.5 } }
     ];
     if (typeof DEFAULT_APP_DATA !== 'undefined' && DEFAULT_APP_DATA.wardrobe && Array.isArray(DEFAULT_APP_DATA.wardrobe.brunoOutfits)) {
       DEFAULT_APP_DATA.wardrobe.brunoOutfits.forEach((b, idx) => {
         const cleanTitle = String(b.title || b.id).replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '').trim();
         bruno.push({
-          id: b.id, title: cleanTitle, cost: idx === 0 ? 30 : Math.max(35, Math.min(120, b.cost || 45)),
-          reqLevel: idx < 3 ? 1 : 2, src: b.img, crop: { x: 0, y: 0, w: 1, h: 1 }, isPngSprite: true
+          id: b.id, title: cleanTitle, cost: idx < 4 ? 20 : 30,
+          reqLevel: 1, src: b.img, crop: { x: 0, y: 0, w: 1, h: 1 }, isPngSprite: true
         });
       });
     }

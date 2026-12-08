@@ -406,8 +406,8 @@
     { x1: 12780, x2: 12920, y: 1065, isTrampoline: true, style: 'cushion' }
   ];
   const SCHOOL_STAIRS = [
-    // Точні прямі діагональні сходи вгору-вліво у school_z2_class.jpg!
-    { id: 'sch_st_lib', points: [{ x: 2400 + 2210, y: 1135 }, { x: 2400 + 1465, y: 540 }] }
+    // Точні прямі діагональні сходи вгору-вліво у school_z2_class.jpg — вершина всередині платформи!
+    { id: 'sch_st_lib', points: [{ x: 2400 + 2210, y: 1135 }, { x: 2400 + 1390, y: 540 }] }
   ];
   const SCHOOL_HAZARDS = [
     { id: 'shz_1', type: 'boxes', x: 1120, y: 1135, w: 105, cleanable: true, label: 'Прибрати забуті коробки зі спорту (+10 монет)' },
@@ -441,11 +441,11 @@
       id: 'sch_npc_2', name: 'Вчитель Матео', role: 'Математика та Читання',
       sprite: 'assets/characters/char_school_mateo.png',
       x: 2400 + 860, y: 540, patrolMin: 2400 + 520, patrolMax: 2400 + 1240, speed: 60, facing: 1,
-      questId: 'q_mschool_2', isPuzzle: true, enSpeak: 'Library and Books',
-      puzzle: { q: 'Задача Бібліотеки: На верхній полиці 9 книжок, а на нижній — на 4 більше. Скільки книжок на нижній полиці?', options: ['13 книжок', '12 книжок', '14 книжок'], correct: 0 },
+      questId: 'q_mschool_2', needItem: 'magic_lens', rewardItem: 'key_school_secret',
       rewardCoins: 45, rewardXp: 60,
-      dialogBefore: 'Вітаю на 2-му поверсі бібліотеки! Спробуй розв’язати мою задачку про книжки!',
-      dialogAfter: 'Молодець, відміннице! Тепер завітай у Лабораторію Космосу праворуч!'
+      dialogBefore: 'Вітаю в бібліотеці! Я забув свою Чарівну Лупу Біолога у Класі Біології (Зона 8, біля рослин праворуч). Знайди її для мене — і я дам тобі Золотий Ключ Знань від таємних дверей бібліотеки в Академію!',
+      dialogReady: 'Ура, ти знайшла мою Чарівну Лупу Біолога! Тримай Золотий Ключ Знань — він вже у твоєму Рюкзачку! Тепер відмикай таємні двері ліворуч на балконі!',
+      dialogAfter: 'Молодець, досліднице! Таємні двері бібліотеки ведуть просто в Чарівну Академію!'
     },
     {
       id: 'sch_npc_3', name: 'Лукас', role: 'Юний Астроном',
@@ -474,11 +474,13 @@
   const SCHOOL_SECRETS = [
     { id: 'ms_h1', x: 340,         y: 860, invisible: true, enWord: 'School Arch',   label: 'Шкільна арка (School Arch)',     coins: 30, xp: 25 },
     { id: 'ms_h3', x: 2400 + 1120, y: 460, invisible: true, enWord: 'Fairy Lights',  label: 'Гірлянда бібліотеки (Lights)',   coins: 35, xp: 30 },
-    { id: 'ms_h4', x: 4800 + 1150, y: 460, invisible: true, enWord: 'Solar System',  label: 'Сонячна система (Solar System)', coins: 40, xp: 35 }
+    { id: 'ms_h4', x: 4800 + 1150, y: 460, invisible: true, enWord: 'Solar System',  label: 'Сонячна система (Solar System)', coins: 40, xp: 35 },
+    { id: 'ms_lens', x: 17420,     y: 960, giveItem: 'magic_lens', label: 'Чарівна Лупа Біолога (для Матео!)', coins: 25, xp: 25 }
   ];
   const SCHOOL_DOORS = [
-    { id: 'sch_d_left',  x: 150,   y: 1135, label: 'Далі ліворуч: ТЦ Ла Віталь і Валенсія', targetRoom: 'mega_valencia',  targetX: 9120, targetY: 1145, needKey: null },
-    { id: 'sch_d_right', x: 19040, y: 1135, label: 'Далі праворуч: Музей України',          targetRoom: 'museum_ukraine', targetX: 340,  targetY: 1135, needKey: null }
+    { id: 'sch_d_left',   x: 150,        y: 1135, label: 'Далі ліворуч: ТЦ Ла Віталь і Валенсія', targetRoom: 'mega_valencia',  targetX: 9120, targetY: 1145, needKey: null },
+    { id: 'sch_d_secret', x: 2400 + 220, y: 540,  label: 'Таємні двері Бібліотеки (в Академію)',  targetRoom: 'academy',        targetX: 380,  targetY: 1145, needKey: 'key_school_secret' },
+    { id: 'sch_d_right',  x: 19040,      y: 1135, label: 'Далі праворуч: Музей України',          targetRoom: 'museum_ukraine', targetX: 340,  targetY: 1135, needKey: null }
   ];
 
   // ==========================================================================
@@ -504,8 +506,8 @@
     { x1: 5620,       x2: 5740,        y: 1065, isTrampoline: true, style: 'cushion' }
   ];
   const CHACHI_STAIRS = [
-    // Прямі діагональні сходи у chachi_z2_castle.jpg!
-    { id: 'ch_st_fort', points: [{ x: 2400 + 1930, y: 1135 }, { x: 2400 + 1365, y: 575 }] }
+    // Прямі діагональні сходи у chachi_z2_castle.jpg — вершина надійно всередині 2-го поверху!
+    { id: 'ch_st_fort', points: [{ x: 2400 + 1930, y: 1135 }, { x: 2400 + 1290, y: 575 }] }
   ];
   const CHACHI_HAZARDS = [
     { id: 'chhz_1', type: 'juice', x: 1020, y: 1135, w: 96, cleanable: true, label: 'Витерти розлитий лимонад (+10 монет)' },
@@ -526,11 +528,11 @@
       id: 'ch_npc_1', name: 'Ніколь', role: 'Аніматорка Чачі Пірулі',
       sprite: 'assets/characters/char_pet_nicole.png',
       x: 540, y: 1135, patrolMin: 340, patrolMax: 780, speed: 70, facing: 1,
-      questId: 'q_mchachi_1', isPuzzle: true, enSpeak: 'Rainbow Ball Pit',
-      puzzle: { q: 'Свято Англійської: Як англійською перекладається «Веселка» та «Кулька / М’яч»?', options: ['Rainbow and Ball', 'Snow and Winter', 'Table and Spoon'], correct: 0 },
-      rewardCoins: 40, rewardXp: 50,
-      dialogBefore: 'Ура! Ласкаво просимо в Чачі Пірулі! Лопай кульки, стрибай на замку-батуті та піднімайся на 2-й поверх форту! Відгадай святкову загадку!',
-      dialogAfter: 'Супер! Стрибай на пастельний замок у наступній залі!'
+      questId: 'q_mchachi_1', needItem: 'rainbow_token', rewardItem: 'key_chachi_vip',
+      rewardCoins: 45, rewardXp: 55,
+      dialogBefore: 'Привіт у Чачі Пірулі! Я загубила свій Веселковий Жетон біля ігрових автоматів у Залі 3. Знайди його — і я подарую тобі VIP-Ключ від Святкової Ложі Сюрпризів!',
+      dialogReady: 'Ура! Веселковий Жетон у тебе в Рюкзачку! Забирай VIP-Ключ Святкової Сцени і відмикай таємні двері на сцені в Залі 4!',
+      dialogAfter: 'Супер! Тепер Святкова Ложа відкрита для тебе і Бруно!'
     },
     {
       id: 'ch_npc_2', name: 'Лео', role: 'Капітан Ігрового Форту',
@@ -560,11 +562,12 @@
     { id: 'mcch_1', x: 540,         y: 660, invisible: true, enWord: 'Rainbow Arch',  label: 'Веселкова арка (Rainbow Arch)',  coins: 30, xp: 25 },
     { id: 'mcch_2', x: 1620,        y: 880, invisible: true, enWord: 'Ball Pit Slide',label: 'Гірка у кульки (Slide)',         coins: 35, xp: 25 },
     { id: 'mcch_3', x: 2400 + 520,  y: 820, invisible: true, enWord: 'Bouncy Castle', label: 'Замок-батут (Bouncy Castle)',    coins: 40, xp: 30 },
-    { id: 'mcch_4', x: 5860,        y: 860, invisible: true, enWord: 'Arcade Prize',  label: 'Секретний жетон автомата',       coins: 45, xp: 35 }
+    { id: 'mcch_tok', x: 5860,      y: 940, giveItem: 'rainbow_token', label: 'Веселковий Жетон (для Ніколь!)', coins: 30, xp: 25 }
   ];
   const CHACHI_DOORS = [
-    { id: 'ch_d_left',  x: 150,  y: 1135, label: 'Далі ліворуч: Мега-Меркадона',      targetRoom: 'mercadona',  targetX: 16260, targetY: 1135, needKey: null },
-    { id: 'ch_d_right', x: 9440, y: 1135, label: 'Далі праворуч: Мега-Пляж Гандії',   targetRoom: 'mega_beach', targetX: 340,   targetY: 1145, needKey: null }
+    { id: 'ch_d_left',   x: 150,  y: 1135, label: 'Далі ліворуч: Мега-Меркадона',           targetRoom: 'mercadona',  targetX: 16260, targetY: 1135, needKey: null },
+    { id: 'ch_d_secret', x: 8880, y: 1135, label: 'VIP-Ложа Сюрпризів (у Бутік Скарбів)',   targetRoom: 'boutique',   targetX: 380,   targetY: 1250, needKey: 'key_chachi_vip', unlockRoomOnOpen: 'boutique' },
+    { id: 'ch_d_right',  x: 9440, y: 1135, label: 'Далі праворуч: Мега-Пляж Гандії',        targetRoom: 'mega_beach', targetX: 340,   targetY: 1145, needKey: null }
   ];
 
   // ==========================================================================
@@ -589,8 +592,8 @@
     { x1: 5820, x2: 5940, y: 1070, isTrampoline: true, style: 'cushion' }
   ];
   const BEACH_STAIRS = [
-    // Точні прямі діагональні сходи вгору-вліво у beach_z2_lighthouse.jpg!
-    { id: 'mb_st_lh', points: [{ x: 2400 + 1895, y: 1145 }, { x: 2400 + 1175, y: 547 }] }
+    // Точні прямі діагональні сходи вгору-вліво у beach_z2_lighthouse.jpg — вершина всередині оглядового балкона!
+    { id: 'mb_st_lh', points: [{ x: 2400 + 1895, y: 1145 }, { x: 2400 + 1110, y: 547 }] }
   ];
   const BEACH_HAZARDS = [
     { id: 'bhz_1', type: 'trash',   x: 2920, y: 1145, w: 94,  cleanable: true, label: 'Прибрати пляж від пластику (+10 монет)' },
@@ -737,11 +740,11 @@
       id: 'ua_npc_1', name: 'Пані Олена', role: 'Екскурсовод Музею України',
       sprite: 'assets/characters/char_park_sofia.png',
       x: 560, y: 1135, patrolMin: 380, patrolMax: 740, speed: 58, facing: 1,
-      questId: 'q_mua_1', isPuzzle: true, enSpeak: 'Ukraine and Vyshyvanka',
-      puzzle: { q: 'Музей України: Який головний державний символ України сяє золотом у центрі цієї зали?', options: ['Тризуб (Герб України)', 'Корона короля', 'Морський якір'], correct: 0 },
-      rewardCoins: 45, rewardXp: 55,
-      dialogBefore: 'Вітаю у Музеї України, Даніко! Натискай прямо на експонати — на Тризуб, Вишиванку, Бандуру, Писанки, портрети Шевченка й Лесі Українки, Мавку та Карпатську Трембіту, щоб дізнатися їхні історії! Готова до першої загадки?',
-      dialogAfter: 'Молодець! Прогуляйся всіма трьома залами та збери 4 фрагменти Карти України!'
+      questId: 'q_mua_1', needItem: 'golden_wheat', rewardItem: 'key_ukraine_vault',
+      rewardCoins: 50, rewardXp: 60,
+      dialogBefore: 'Вітаю у Музеї України, Даніко! У Залі Карпат (Зала 3, біля Петриківської печі) захований Золотий Колосок Пшениці. Знайди його для нашої вітрини — і я вручу тобі Ключ Скарбниці України від таємного порталу Карпат!',
+      dialogReady: 'Яка ти молодець! Золотий Колосок сяє у твоєму Рюкзачку! Тримай Ключ Скарбниці України — тепер відмикай таємний портал у Залі Карпат!',
+      dialogAfter: 'Славна робота! Обов’язково натисни на Тризуб, Бандуру, Шевченка, Мавку та Карпатську Трембіту!'
     },
     {
       id: 'ua_npc_2', name: 'Козак Матео', role: 'Хранитель Історії',
@@ -757,9 +760,13 @@
   const UA_STATIONS = [
     { id: 'ua_grand_chest', x: 6740, y: 1135, title: 'Золота Скриня України', prompt: 'Відкрити Скарб Музею України (+130 монет)', chestId: 'ch_museum_ua', bonus: 130 }
   ];
+  const UA_SECRETS = [
+    { id: 'ua_sec_wheat', x: 5260, y: 980, giveItem: 'golden_wheat', label: 'Золотий Колосок Пшениці (для Пані Олени!)', coins: 30, xp: 25 }
+  ];
   const UA_DOORS = [
-    { id: 'ua_d_left',  x: 150,  y: 1135, label: 'Далі ліворуч: Мега-Школа (8 класів)', targetRoom: 'mega_school', targetX: 18680, targetY: 1135, needKey: null },
-    { id: 'ua_d_right', x: 7040, y: 1135, label: 'Далі праворуч: Мега-Парк Гандії',     targetRoom: 'petpark',     targetX: 340,   targetY: 1120, needKey: null }
+    { id: 'ua_d_left',   x: 150,  y: 1135, label: 'Далі ліворуч: Мега-Школа (8 класів)',         targetRoom: 'mega_school', targetX: 18680, targetY: 1135, needKey: null },
+    { id: 'ua_d_secret', x: 6420, y: 1135, label: 'Таємний Портал Карпат (у Гранд-Готель)',       targetRoom: 'hotel',       targetX: 380,   targetY: 1230, needKey: 'key_ukraine_vault', unlockRoomOnOpen: 'hotel' },
+    { id: 'ua_d_right',  x: 7040, y: 1135, label: 'Далі праворуч: Мега-Парк Гандії',             targetRoom: 'petpark',     targetX: 340,   targetY: 1120, needKey: null }
   ];
 
   // Експортуємо всі мега-локації!
@@ -774,7 +781,7 @@
   window.MUSEUM_UKRAINE_DATA = {
     WORLD_W: 7200, GROUND_Y: 1135, BIOMES: UA_BIOMES, PLATFORMS: [],
     STAIR_PATHS: [], HAZARDS: [], LEVERS: [], MOVING_NPCS: UA_NPCS,
-    SECRETS: [], STATIONS: UA_STATIONS, DOORS: UA_DOORS, INTERACT_PROPS: [],
+    SECRETS: UA_SECRETS, STATIONS: UA_STATIONS, DOORS: UA_DOORS, INTERACT_PROPS: [],
     getBiomeAt: (x) => UA_BIOMES.find(b => x >= b.x1 && x < b.x2) || UA_BIOMES[UA_BIOMES.length - 1],
     renderWorld: makeMegaRenderer(UA_ZONES, 'indoor', [], [], UA_STATIONS, 1135)
   };

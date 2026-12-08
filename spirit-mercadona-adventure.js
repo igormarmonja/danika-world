@@ -109,15 +109,11 @@
       id: 'mc_npc_3', name: 'Пекар Пепе', role: 'Пекарня та Кафе (Bakery)',
       sprite: 'assets/characters/char_market_pepe.png',
       x: 5620, y: GROUND_Y, patrolMin: 5380, patrolMax: 5980, speed: 62, facing: -1,
-      questId: 'q_merc_en_3', isPuzzle: true, enSpeak: 'Fresh Bread and Strawberry Cake',
-      puzzle: {
-        q: 'English Word #3: Як англійською сказати «Свіжий Хліб і Полуничний Торт»?',
-        options: ['Fresh Bread & Strawberry Cake', 'Cold Water & White Milk', 'Big House & Green Park'],
-        correct: 0
-      },
+      questId: 'q_merc_en_3', needItem: 'sweet_berry', rewardItem: 'key_merc_storage',
       rewardCoins: 45, rewardXp: 55,
-      dialogBefore: 'Mmm, smells delicious! Наші печі печуть круасани й тортики. Як англійською сказати «Свіжий Хліб і Полуничний Торт»?',
-      dialogAfter: 'Bravo! Піднімися дерев’яними сходами праворуч на 2-й поверх у наше затишне Кафе!'
+      dialogBefore: 'Привіт, Даніко! Мені не вистачає Солодкої Полунички для святкового торта — вона захована у Фруктовому відділі ліворуч (Зона 2). Принеси її в Рюкзачку, і я подарую тобі Картку Складу Меркадони!',
+      dialogReady: 'Ура! Солодка Полуничка у твоєму Рюкзачку! Тримай Картку Складу Меркадони — нею ти відімкнеш Таємні Двері на 2-му поверсі Складу (Зона 6)!',
+      dialogAfter: 'Дякую за полуничку! Тепер піднімайся на 2-й поверх Складу і відмикай Таємні Двері!'
     },
     {
       id: 'mc_npc_4', name: 'Сировар Ніко', role: 'Молоко, Сир і Морозиво',
@@ -202,6 +198,8 @@
     // Зона 1 (Вхід): Візки (x~780, y~980) та Соняшники на стенді (x~1280, y~740)
     { id: 'mc_hid_1',  x: 780,          y: 960, invisible: true, enWord: 'Shopping Cart', label: 'Візок (Shopping Cart)',         coins: 30, xp: 25 },
     { id: 'mc_hid_2',  x: 1320,         y: 740, invisible: true, enWord: 'Sunflowers',    label: 'Соняшники (Sunflowers)',        coins: 30, xp: 25 },
+    // Зона 2 (Фрукти): Свіжа полуничка для Пекаря Пепе!
+    { id: 'mc_berry_q', x: 2400 + 960,  y: 940, giveItem: 'sweet_berry', label: 'Солодка Полуничка (для Пекаря Пепе!)', coins: 25, xp: 25 },
     // Зона 2 (Фрукти): Апельсини (x~2400+320, y~900), Банани (x~2400+1320, y~880), Морква (x~2400+1860, y~880)
     { id: 'mc_hid_3',  x: 2400 + 320,   y: 890, invisible: true, enWord: 'Sweet Oranges', label: 'Солодкі апельсини (Oranges)',   coins: 30, xp: 25 },
     { id: 'mc_hid_4',  x: 2400 + 1320,  y: 880, invisible: true, enWord: 'Yellow Bananas',label: 'Жовті банани (Bananas)',        coins: 30, xp: 25 },
@@ -221,8 +219,9 @@
   ];
 
   const DOORS = [
-    { id: 'mc_door_start', x: 180,   y: GROUND_Y, label: 'Далі ліворуч: Мега-Парк Пригод', targetRoom: 'petpark',     targetX: 13840, targetY: 1120, needKey: null },
-    { id: 'mc_door_end',   x: 16580, y: GROUND_Y, label: 'Далі праворуч: Чачі Пірулі',     targetRoom: 'mega_chachi', targetX: 340,   targetY: 1135, needKey: null }
+    { id: 'mc_door_start',  x: 180,          y: GROUND_Y, label: 'Далі ліворуч: Мега-Парк Пригод',       targetRoom: 'petpark',     targetX: 13840, targetY: 1120, needKey: null },
+    { id: 'mc_door_secret', x: 12000 + 1320, y: 650,      label: 'Таємні двері Складу (у Бутік Скарбів)',targetRoom: 'boutique',    targetX: 380,   targetY: 1250, needKey: 'key_merc_storage', unlockRoomOnOpen: 'boutique' },
+    { id: 'mc_door_end',    x: 16580,        y: GROUND_Y, label: 'Далі праворуч: Чачі Пірулі',           targetRoom: 'mega_chachi', targetX: 340,   targetY: 1135, needKey: null }
   ];
 
   const zoneImgs = [];

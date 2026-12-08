@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261208_1';
+  const ASSET_VER = '20261208_2';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -195,68 +195,98 @@
       wrap.id = 'danika-world-stage';
       wrap.innerHTML = `
         <style>
+          #danika-world-stage, #danika-world-stage * {
+            -webkit-tap-highlight-color: transparent;
+            outline: none;
+          }
           #danika-world-stage {
             position: fixed; inset: 0; z-index: 99999; background: #0b1220;
             overflow: hidden; user-select: none; -webkit-user-select: none;
             font-family: 'Nunito', -apple-system, BlinkMacSystemFont, sans-serif;
           }
-          #spirit-2d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+          #spirit-2d-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: default; -webkit-tap-highlight-color: transparent; }
           .sp-ico { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
           .sp-ico svg { width: 100%; height: 100%; display: block; }
 
           .sp-top-stack {
-            position: absolute; top: 0; left: 0; right: 0; padding: 10px 14px 14px;
-            background: linear-gradient(180deg, rgba(11, 18, 32, 0.72) 0%, rgba(11, 18, 32, 0.25) 70%, rgba(11, 18, 32, 0) 100%);
-            display: flex; flex-direction: column; gap: 7px;
+            position: absolute; top: 0; left: 0; right: 0; padding: 8px 12px 10px;
+            background: linear-gradient(180deg, rgba(11, 18, 32, 0.68) 0%, rgba(11, 18, 32, 0.18) 72%, rgba(11, 18, 32, 0) 100%);
+            display: flex; flex-direction: column; gap: 6px;
             pointer-events: none; z-index: 20;
           }
           .sp-hud-top {
-            display: flex; justify-content: space-between; align-items: flex-start; gap: 8px;
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
             pointer-events: none;
           }
-          .sp-hud-row { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; pointer-events: auto; }
+          .sp-hud-row { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; pointer-events: auto; }
           .sp-glass-pill {
-            background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.72) 0%, rgba(30, 41, 59, 0.56) 100%);
             backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
             border: 1px solid rgba(255, 255, 255, 0.22); color: rgba(255, 255, 255, 0.96);
-            padding: 5px 11px; border-radius: 12px; font-weight: 800; font-size: 0.79rem;
+            padding: 6px 11px; border-radius: 13px; font-weight: 800; font-size: 0.79rem;
             display: inline-flex; align-items: center; gap: 6px;
             text-shadow: 0 1px 3px rgba(0, 0, 0, 0.45);
             transition: background 0.16s, transform 0.12s;
+            position: relative;
           }
           .sp-glass-btn { cursor: pointer; }
-          .sp-glass-btn:hover { background: linear-gradient(90deg, rgba(255,255,255,0.26) 0%, rgba(255,255,255,0.12) 100%); }
-          .sp-glass-btn:active { transform: scale(0.95); }
+          .sp-glass-btn:hover { background: linear-gradient(90deg, rgba(56,189,248,0.28) 0%, rgba(30,41,59,0.72) 100%); }
+          .sp-glass-btn:active { transform: scale(0.94); }
           .sp-glass-accent {
-            background: linear-gradient(90deg, rgba(56, 189, 248, 0.34) 0%, rgba(14, 165, 233, 0.12) 100%);
-            border-color: rgba(125, 211, 252, 0.42);
+            background: linear-gradient(90deg, rgba(56, 189, 248, 0.34) 0%, rgba(14, 165, 233, 0.18) 100%);
+            border-color: rgba(125, 211, 252, 0.45);
           }
+          .sp-glass-gold {
+            background: linear-gradient(135deg, rgba(202, 138, 4, 0.48), rgba(217, 119, 6, 0.24));
+            border-color: rgba(250, 204, 21, 0.62);
+          }
+          #sp-room-title {
+            max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display: inline-block;
+          }
+          .sp-badge {
+            min-width: 18px; height: 18px; padding: 0 5px; border-radius: 99px;
+            background: #f59e0b; color: #0b1220; font-size: 0.68rem; font-weight: 900;
+            display: inline-flex; align-items: center; justify-content: center;
+          }
+          .sp-badge.empty { background: rgba(255,255,255,0.2); color: #e2e8f0; }
+
+          #sp-menu-drawer {
+            position: absolute; top: 54px; right: 12px; width: min(285px, 86vw);
+            background: linear-gradient(165deg, rgba(15, 23, 42, 0.96), rgba(30, 41, 59, 0.94));
+            backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);
+            border: 1.5px solid rgba(125, 211, 252, 0.42); border-radius: 18px;
+            padding: 12px; z-index: 50; display: none; flex-direction: column; gap: 7px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.62); pointer-events: auto;
+          }
+          .sp-menu-stats {
+            display: flex; justify-content: space-between; align-items: center; gap: 6px;
+            padding: 7px 10px; border-radius: 11px; background: rgba(255,255,255,0.06);
+            font-size: 0.74rem; font-weight: 800; color: #cbd5e1;
+          }
+          .sp-menu-item {
+            display: flex; align-items: center; gap: 10px; width: 100%;
+            background: rgba(255,255,255,0.07); border: 1px solid rgba(255,255,255,0.14);
+            color: #f8fafc; padding: 10px 12px; border-radius: 12px;
+            font-weight: 800; font-size: 0.84rem; cursor: pointer; text-align: left;
+            transition: background 0.14s, transform 0.12s;
+          }
+          .sp-menu-item:hover { background: rgba(56, 189, 248, 0.22); border-color: rgba(125, 211, 252, 0.5); }
+          .sp-menu-item:active { transform: scale(0.97); }
+          .sp-menu-item.accent { background: rgba(56, 189, 248, 0.2); border-color: rgba(125, 211, 252, 0.48); color: #e0f2fe; }
+          .sp-menu-item.danger { background: rgba(244, 63, 94, 0.16); border-color: rgba(251, 113, 133, 0.4); color: #fecdd3; }
 
           #sp-objective-bar {
             align-self: flex-start; pointer-events: auto;
-            background: linear-gradient(90deg, rgba(15, 23, 42, 0.72) 0%, rgba(15, 23, 42, 0.25) 86%, rgba(15, 23, 42, 0) 100%);
+            background: linear-gradient(90deg, rgba(15, 23, 42, 0.68) 0%, rgba(15, 23, 42, 0.22) 86%, rgba(15, 23, 42, 0) 100%);
             backdrop-filter: blur(6px); border-left: 2.5px solid #38bdf8;
-            padding: 5px 18px 5px 10px; border-radius: 0 10px 10px 0;
-            color: rgba(248, 250, 252, 0.95); font-size: 0.77rem; font-weight: 700;
-            display: flex; align-items: center; gap: 7px;
-            max-width: min(520px, 78vw); cursor: pointer;
+            padding: 4px 16px 4px 9px; border-radius: 0 10px 10px 0;
+            color: rgba(248, 250, 252, 0.92); font-size: 0.74rem; font-weight: 700;
+            display: flex; align-items: center; gap: 6px;
+            max-width: min(460px, 72vw); cursor: pointer;
           }
 
-          /* Кишенька знайдених ключів та предметів внизу по центру */
-          #sp-inventory-bar {
-            position: absolute; bottom: 16px; left: 50%; transform: translateX(-50%);
-            display: flex; align-items: center; gap: 6px; z-index: 22;
-            padding: 5px 12px; border-radius: 14px;
-            background: linear-gradient(90deg, rgba(15,23,42,0.58), rgba(30,41,59,0.42));
-            backdrop-filter: blur(10px); border: 1px solid rgba(255,255,255,0.18);
-            max-width: 58vw; overflow-x: auto;
-          }
-          .sp-inv-chip {
-            display: inline-flex; align-items: center; gap: 5px;
-            background: rgba(255,255,255,0.12); border: 1px solid rgba(253,224,71,0.45);
-            color: #fef9c3; border-radius: 9px; padding: 3px 9px;
-            font-size: 0.72rem; font-weight: 800; white-space: nowrap;
-          }
+          /* Замінено на візуальний Рюкзачок із SVG-іконками — нижня текстова смужка прихована */
+          #sp-inventory-bar { display: none !important; }
 
           /* Контекстні кнопки праворуч над керуванням */
           .sp-context-stack {
@@ -375,6 +405,23 @@
             display: none; align-items: center; gap: 12px; z-index: 30;
             max-width: 92vw; font-size: 0.82rem; font-weight: 700;
           }
+
+          @media (max-width: 860px) {
+            .sp-top-stack { padding: 6px 8px 6px; }
+            .sp-glass-pill { padding: 6px 9px; font-size: 0.74rem; border-radius: 11px; gap: 5px; }
+            .sp-hud-actions .sp-glass-btn { min-width: 36px; height: 36px; padding: 0 8px; justify-content: center; }
+            .sp-btn-lbl { display: none; }
+            #sp-room-title { max-width: 118px; }
+            #sp-objective-bar { display: none !important; }
+            #sp-joystick-zone { width: 86px; height: 86px; bottom: 12px; left: 12px; }
+            #sp-joystick-knob { width: 36px; height: 36px; margin-left: -18px; margin-top: -18px; }
+            .sp-right-controls { bottom: 12px; right: 12px; gap: 7px; }
+            .sp-ctrl-circle { width: 50px; height: 50px; font-size: 0.6rem; }
+            .sp-context-stack { bottom: 74px; right: 12px; }
+            .sp-ctx-pill { padding: 7px 12px; font-size: 0.77rem; border-radius: 12px; }
+            #sp-toast { top: 54px; font-size: 0.76rem; padding: 6px 12px; max-width: 90vw; }
+            #sp-dialog-box { bottom: 72px; padding: 12px 14px; }
+          }
         </style>
 
         <canvas id="spirit-2d-canvas"></canvas>
@@ -382,40 +429,58 @@
         <div class="sp-top-stack">
           <div class="sp-hud-top">
             <div class="sp-hud-row">
-              <div class="sp-glass-pill sp-glass-accent">
-                ${this.icon('pin', 15)}<span id="sp-room-title">Вілла Гандії</span>
+              <div class="sp-glass-pill sp-glass-accent" title="Поточна локація">
+                ${this.icon('pin', 15)}<span id="sp-room-title">Школа</span>
               </div>
-              <div class="sp-glass-pill">${this.icon('trophy', 15)}<span>Рів. <b id="sp-lvl-val">1</b></span></div>
-              <div class="sp-glass-pill">${this.icon('coin', 15)}<b id="sp-coins-val">40</b></div>
-              <div class="sp-glass-pill">${this.icon('star', 15)}<span><b id="sp-xp-val">0</b> XP</span></div>
-              <button class="sp-glass-pill sp-glass-btn" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Зібрані фрагменти Великої Карти Скарбів">
-                ${this.icon('key', 15)}<span>Карта: <b id="sp-shards-val">0/16</b></span>
+              <div class="sp-glass-pill" title="Монети Даніки">
+                ${this.icon('coin', 15)}<b id="sp-coins-val">40</b>
+              </div>
+              <button class="sp-glass-pill sp-glass-btn sp-glass-gold" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Зірки Знань для Реальних Подарунків">
+                ${this.icon('star', 15)}<b id="sp-stars-val">0</b>
               </button>
             </div>
 
-            <div class="sp-hud-row">
-              <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleAtlasMap()">
-                ${this.icon('map', 15)}<span>Карта (<span id="sp-unlocked-count">10</span>/12)</span>
+            <div class="sp-hud-row sp-hud-actions">
+              <button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.toggleAtlasMap()" title="Карта Гандії">
+                ${this.icon('map', 16)}<span class="sp-btn-lbl">Карта</span>
               </button>
-              <button class="sp-glass-pill sp-glass-btn" style="border-color:rgba(250,204,21,0.58); background:linear-gradient(135deg, rgba(202,138,4,0.42), rgba(217,119,6,0.22));" onclick="window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')">
-                ${this.icon('trophy', 15)}<span>Подарунки</span>
+              <button id="sp-bag-btn" class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.toggleQuickMenu(false); window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.openBag()" title="Рюкзачок предметів і ключів">
+                ${this.icon('bag', 16)}<span class="sp-btn-lbl">Рюкзак</span><span class="sp-badge empty" id="sp-bag-count">0</span>
               </button>
-              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openQuestLog()">
-                ${this.icon('scroll', 15)}<span>Завдання (<span id="sp-quests-count">0</span>)</span>
+              <button class="sp-glass-pill sp-glass-btn sp-glass-gold" onclick="window.roblox3D.toggleQuickMenu(false); window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.open('gifts')" title="Реальні Подарунки">
+                ${this.icon('trophy', 16)}<span class="sp-btn-lbl">Подарунки</span>
               </button>
-              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.openWardrobeModal()">
-                ${this.icon('hanger', 15)}<span>Гардероб</span>
+              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.toggleQuickMenu()" title="Меню">
+                ${this.icon('menu', 16)}<span class="sp-btn-lbl">Меню</span>
               </button>
-              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.toggleCameraZoom()">
-                ${this.icon('camera', 15)}<span>Камера</span>
-              </button>
-              <button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.close()">${this.icon('close', 14)}</button>
             </div>
           </div>
 
           <div id="sp-objective-bar" onclick="window.roblox3D.openQuestLog()">
-            ${this.icon('scroll', 14)}<span id="sp-quest-text">Поговори з Пекарем Пепе у Віллі...</span>
+            ${this.icon('scroll', 14)}<span id="sp-quest-text">Досліджуй локації та знаходь ключі!</span>
           </div>
+        </div>
+
+        <div id="sp-menu-drawer">
+          <div class="sp-menu-stats">
+            <span>Рівень <b id="sp-lvl-val" style="color:#fde047;">1</b> • <b id="sp-xp-val" style="color:#7dd3fc;">0</b> XP</span>
+            <span>Карта: <b id="sp-shards-val" style="color:#4ade80;">0/16</b></span>
+          </div>
+          <button class="sp-menu-item accent" onclick="window.roblox3D.toggleQuickMenu(false); window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.open('english')">
+            ${this.icon('book', 18)}<span>Щоденник Знань (EN / Загадки / Вірші)</span>
+          </button>
+          <button class="sp-menu-item" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.openWardrobeModal()">
+            ${this.icon('hanger', 18)}<span>Гардероб Даніки та Бруно</span>
+          </button>
+          <button class="sp-menu-item" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.openQuestLog()">
+            ${this.icon('scroll', 18)}<span>Журнал Завдань (<span id="sp-quests-count">0</span>)</span>
+          </button>
+          <button class="sp-menu-item" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.toggleCameraZoom()">
+            ${this.icon('camera', 18)}<span>Перемкнути Камеру</span>
+          </button>
+          <button class="sp-menu-item danger" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.close()">
+            ${this.icon('close', 18)}<span>Вийти в головне меню</span>
+          </button>
         </div>
 
         <div id="sp-toast"></div>
@@ -513,19 +578,21 @@
       this.bindControls();
     }
 
+    toggleQuickMenu(forceState) {
+      const dr = document.getElementById('sp-menu-drawer');
+      if (!dr) return;
+      const open = typeof forceState === 'boolean' ? forceState : (dr.style.display !== 'flex');
+      dr.style.display = open ? 'flex' : 'none';
+      if (open) this.syncHUD();
+    }
+
     renderInventoryBar() {
-      const bar = document.getElementById('sp-inventory-bar');
-      if (!bar) return;
       const inv = this.progress.inventory || [];
-      if (!inv.length) {
-        bar.innerHTML = `<span style="font-size:0.73rem; color:rgba(226,232,240,0.75); font-weight:700;">Кишенька порожня — шукай ключі та предмети у схованках!</span>`;
-        return;
+      const cntEl = document.getElementById('sp-bag-count');
+      if (cntEl) {
+        cntEl.textContent = inv.length;
+        cntEl.classList.toggle('empty', inv.length === 0);
       }
-      bar.innerHTML = inv.map(id => {
-        const it = this.itemsCatalog[id];
-        if (!it) return '';
-        return `<span class="sp-inv-chip">${this.icon(it.icon, 14)}<span>${it.name}</span></span>`;
-      }).join('');
     }
 
     // ------------------------------------------------------------------------
@@ -1085,8 +1152,8 @@
       if (!cfg || !cfg.stairPaths) return null;
       for (const sp of cfg.stairPaths) {
         const a = sp.points[0], b = sp.points[sp.points.length - 1];
-        if (Math.hypot(this.player.x - a.x, this.player.y - a.y) < 170) return { sp, dir: 1, label: 'Піднятися сходами' };
-        if (Math.hypot(this.player.x - b.x, this.player.y - b.y) < 170) return { sp, dir: -1, label: 'Спуститися сходами' };
+        if (Math.hypot(this.player.x - a.x, this.player.y - a.y) < 115) return { sp, dir: 1, label: 'Піднятися сходами' };
+        if (Math.hypot(this.player.x - b.x, this.player.y - b.y) < 115) return { sp, dir: -1, label: 'Спуститися сходами' };
       }
       return null;
     }
@@ -1159,6 +1226,7 @@
         this._pendingQuestCallback = () => {
           if (st.customPuzzle.enSpeak) this.speakEnglish(st.customPuzzle.enSpeak);
           this.awardCoins(30); this.awardXP(30);
+          if (window.SPIRIT_REWARDS) window.SPIRIT_REWARDS.recordLearning('Англійська', st.customPuzzle.q.slice(0, 65));
           this.spawnCoinFountain(st.x, st.y - 90, 6);
           this.spawnSparkleBurst(st.x, st.y - 90, '#38bdf8', 26);
           this.addFloatingText(st.x, st.y - 140, `English Master! +30 монет`, '#7dd3fc');
@@ -1230,19 +1298,25 @@
       if (!q) return;
       this.progress.completedQuests.push(questId);
       this.awardCoins(q.coins); this.awardXP(q.xp); this.saveProgress(); this.updateQuestBanner();
+      if (window.SPIRIT_REWARDS) window.SPIRIT_REWARDS.recordLearning('Квест', q.title);
       if (window.confetti) window.confetti({ particleCount: 65, spread: 70 });
-      this.showToast(`Завдання виконано! +${q.coins} монет, +${q.xp} XP`);
+      this.showToast(`Завдання виконано! +${q.coins} монет, +1 Зірка Знань`);
     }
 
     startStationQuest(questId, onSuccess) {
       const sheet = document.getElementById('sp-challenge-sheet');
       const qText = document.getElementById('sp-q-text');
       const qOpts = document.getElementById('sp-q-options');
-      const ch = this.challenges[this.challengeIdx % this.challenges.length];
+      const hubCh = (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.getRandomWorldChallenge)
+        ? window.SPIRIT_LEARNING_HUB.getRandomWorldChallenge() : null;
+      const ch = hubCh || this.challenges[this.challengeIdx % this.challenges.length];
       qText.textContent = ch.q;
       this._pendingQuestCallback = () => {
         this.challengeIdx++;
-        if (questId) this.completeQuest(questId); else { this.awardCoins(15); this.awardXP(20); }
+        if (questId) this.completeQuest(questId); else { this.awardCoins(20); this.awardXP(20); }
+        if (window.SPIRIT_REWARDS && !questId) {
+          window.SPIRIT_REWARDS.recordLearning(ch.subject || 'Завдання', ch.q.slice(0, 65));
+        }
         if (onSuccess) onSuccess();
       };
       qOpts.innerHTML = ch.options.map((opt, idx) => `<button class="sp-quest-opt" onclick="window.roblox3D.submitStationAnswer(${idx}, ${ch.correct})">${opt}</button>`).join('');
@@ -1393,7 +1467,8 @@
           (window.SPIRIT_CHALKBOARD && window.SPIRIT_CHALKBOARD.isOpen) ||
           (window.SPIRIT_GLOBE && window.SPIRIT_GLOBE.isOpen) ||
           (window.SPIRIT_MUSIC_NOTES && window.SPIRIT_MUSIC_NOTES.isOpen) ||
-          (window.SPIRIT_EXHIBITS && window.SPIRIT_EXHIBITS.isOpen)
+          (window.SPIRIT_EXHIBITS && window.SPIRIT_EXHIBITS.isOpen) ||
+          (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.isOpen)
         );
         if (!modalPaused) {
           this.update(dt);
@@ -1455,14 +1530,28 @@
         const sc = this.player.stairClimb;
         const a = sc.points[sc.segIdx], b = sc.points[sc.segIdx + 1];
         const segLen = Math.max(1, Math.hypot(b.x - a.x, b.y - a.y));
-        sc.t += (420 * dt) / segLen;
+        sc.t += (350 * dt) / segLen;
         this.player.facing = (b.x - a.x) >= 0 ? 1 : -1;
-        this.player.walkTimer += dt * 11.5;
-        this.player.vx = (b.x - a.x) >= 0 ? 220 : -220;
+        this.player.walkTimer += dt * 10.5;
+        this.player.vx = (b.x - a.x) >= 0 ? 200 : -200;
         if (sc.t >= 1) {
           this.player.x = b.x; this.player.y = b.y; sc.segIdx++; sc.t = 0;
           if (sc.segIdx >= sc.points.length - 1) {
             const qId = sc.onFinishQuest;
+            // Надійне вирівнювання на 2-му поверсі, щоб Даніка НІКОЛИ не падала в кінці сходів!
+            if (sc.dir === 1) {
+              const upperPlat = (cfg.platforms || []).find(p =>
+                !p.isTrampoline &&
+                Math.abs(p.y - this.player.y) < 110 &&
+                this.player.x >= p.x1 - 120 && this.player.x <= p.x2 + 120
+              );
+              if (upperPlat) {
+                this.player.y = upperPlat.y;
+                this.player.x = Math.max(upperPlat.x1 + 36, Math.min(upperPlat.x2 - 36, this.player.x));
+              }
+            } else {
+              this.player.y = cfg.groundY;
+            }
             this.player.stairClimb = null; this.player.vx = 0; this.player.vy = 0; this.player.onGround = true;
             if (qId) this.completeQuest(qId);
           }
@@ -1478,9 +1567,14 @@
         const nearStair = this.findNearbyStair();
         this.nearStairInfo = nearStair;
         if (nearStair) {
-          if (nearStair.dir === 1 && moveY < -0.45) this.startAutoStairClimb(nearStair);
-          else if (nearStair.dir === -1 && moveY > 0.45) this.startAutoStairClimb(nearStair);
+          if (nearStair.dir === 1 && moveY < -0.45) { this.startAutoStairClimb(nearStair); return; }
+          else if (nearStair.dir === -1 && moveY > 0.45) { this.startAutoStairClimb(nearStair); return; }
         }
+
+        // М'який бортик балкона на 2-му поверсі: Даніка не падає випадково з краю, а спокійно спускається сходами!
+        const standingPlat = (this.player.onGround && Math.abs(this.player.y - cfg.groundY) > 30)
+          ? (cfg.platforms || []).find(p => !p.isTrampoline && Math.abs(this.player.y - p.y) < 16 && this.player.x >= p.x1 - 10 && this.player.x <= p.x2 + 10)
+          : null;
 
         this.player.vx = moveX * 420;
         if (Math.abs(moveX) > 0.1) { this.player.facing = moveX > 0 ? 1 : -1; this.player.walkTimer += dt * 11.5; }
@@ -1488,7 +1582,13 @@
         if (this.player.actionTimer > 0) this.player.actionTimer = Math.max(0, this.player.actionTimer - dt);
 
         const prevY = this.player.y;
-        this.player.x = Math.max(95, Math.min(this.WORLD_W - 95, this.player.x + this.player.vx * dt));
+        let nextX = Math.max(95, Math.min(this.WORLD_W - 95, this.player.x + this.player.vx * dt));
+        if (standingPlat && moveY <= 0.55) {
+          const safeMin = standingPlat.x1 + 22;
+          const safeMax = standingPlat.x2 - 22;
+          if (safeMax > safeMin) nextX = Math.max(safeMin, Math.min(safeMax, nextX));
+        }
+        this.player.x = nextX;
         this.player.vy += 2250 * dt; this.player.y += this.player.vy * dt;
 
         let landed = false;
@@ -1590,7 +1690,7 @@
         const dx = Math.abs(this.player.x - hz.x);
         const onFloor = Math.abs(this.player.y - hz.y) < 35;
 
-        if (hz.cleanable && dx < 145 && onFloor) {
+        if (hz.cleanable && dx < 100 && onFloor) {
           foundNearHazard = hz;
         }
         if (this.hurtCooldown <= 0 && onFloor && dx < (hz.w * 0.42)) {
@@ -1614,7 +1714,7 @@
       // Важелі містків
       this.nearLever = (cfg.levers || []).find(lv =>
         !(this.progress.pulledLevers && this.progress.pulledLevers[lv.id]) &&
-        Math.hypot(lv.x - this.player.x, lv.y - this.player.y) < 155
+        Math.hypot(lv.x - this.player.x, lv.y - this.player.y) < 105
       ) || null;
 
       // Показ поточної зони у заголовку, якщо це Мега-локація (Мега-Парк або Мега-Меркадона)
@@ -1687,7 +1787,7 @@
             }
           }
         }
-        if (!pr.heldByDanika && Math.hypot(pr.x - this.player.x, pr.y - this.player.y) < 155) {
+        if (!pr.heldByDanika && Math.hypot(pr.x - this.player.x, pr.y - this.player.y) < 95) {
           nearP = pr;
         }
       });
@@ -1710,37 +1810,54 @@
         }
       }
 
-      // Пошук найближчої Навчальної Головоломки (Фрагмент Карти Скарбів), NPC, Дверей, Схованки, Станції
-      const roomPuzzles = this.getRoomPuzzles(this.currentRoom);
-      this.nearPuzzle = roomPuzzles.find(pz =>
-        !(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)) &&
-        Math.hypot(pz.x - this.player.x, pz.y - this.player.y) < 175
-      ) || null;
-      this.nearNpc = (cfg.npcs || []).find(n => Math.hypot(n.x - this.player.x, n.y - this.player.y) < 190) || null;
-      this.nearDoor = (cfg.doors || []).find(d => Math.hypot(d.x - this.player.x, d.y - this.player.y) < 185) || null;
-      this.nearSecret = (cfg.secrets || []).find(s => !s.invisible && !this.progress.foundSecrets[s.id] && Math.hypot(s.x - this.player.x, s.y - (this.player.y - 80)) < 200) || null;
-      this.nearestStation = (cfg.stations || []).find(st => Math.hypot(st.x - this.player.x, st.y - this.player.y) < 180) || null;
-
-      const setCtx = (id, show, labelId, txt) => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.style.display = (show && !this.player.stairClimb) ? 'flex' : 'none';
-        if (show && labelId && txt) document.getElementById(labelId).textContent = txt;
+      // Точний компактний радіус взаємодії (щоб предмети не пересікалися!) + показ ЛИШЕ ОДНІЄЇ найближчої кнопки дії
+      const pickClosest = (arr, maxD, yOff = 0) => {
+        let best = null, bd = maxD;
+        for (const item of arr) {
+          const d = Math.hypot(item.x - this.player.x, (item.y - yOff) - this.player.y);
+          if (d < bd) { bd = d; best = item; }
+        }
+        return best;
       };
-      setCtx('sp-puzzle-btn', Boolean(this.nearPuzzle), 'sp-puzzle-label', this.nearPuzzle ? `Головоломка: ${this.nearPuzzle.title}` : '');
+      const roomPuzzles = this.getRoomPuzzles(this.currentRoom).filter(pz => !(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)));
+      this.nearPuzzle = pickClosest(roomPuzzles, 110);
+      this.nearNpc = pickClosest(cfg.npcs || [], 110);
+      this.nearDoor = pickClosest(cfg.doors || [], 105);
+      this.nearSecret = pickClosest((cfg.secrets || []).filter(s => !s.invisible && !this.progress.foundSecrets[s.id]), 95, -80);
+      this.nearestStation = pickClosest(cfg.stations || [], 110);
+
+      // Обираємо 1 єдину найголовнішу дію, щоб на екрані ніколи не накладалися стопки кнопок!
       const nearHoopNow = hoop && Math.abs(this.player.x - hoop.x) < 760;
       const propLabel = this.heldBall
-        ? (nearHoopNow ? 'Кинути м’яч у кільце! [E]' : 'Кинути м’яч! [E]')
+        ? (nearHoopNow ? 'Кинути м’яч у кільце!' : 'Кинути м’яч!')
         : (this.nearProp ? this.nearProp.label : '');
-      setCtx('sp-prop-btn', Boolean(this.heldBall || this.nearProp), 'sp-prop-label', propLabel);
-      setCtx('sp-lever-btn', Boolean(this.nearLever), 'sp-lever-label', this.nearLever ? this.nearLever.label : '');
-      setCtx('sp-hazard-btn', Boolean(this.nearHazard), 'sp-hazard-label', this.nearHazard ? this.nearHazard.label : '');
-      setCtx('sp-npc-btn', Boolean(this.nearNpc), 'sp-npc-label', this.nearNpc ? `Поговорити: ${this.nearNpc.name}` : '');
       const doorLocked = this.nearDoor && this.nearDoor.needKey && !this.progress.openedDoors[this.nearDoor.id];
-      setCtx('sp-door-btn', Boolean(this.nearDoor), 'sp-door-label', this.nearDoor ? (doorLocked ? `Відімкнути: ${this.nearDoor.label}` : this.nearDoor.label) : '');
-      setCtx('sp-secret-btn', Boolean(this.nearSecret), 'sp-secret-label', 'Оглянути таємну схованку!');
-      setCtx('sp-stair-btn', Boolean(this.nearStairInfo), 'sp-stair-label', this.nearStairInfo ? this.nearStairInfo.label : '');
-      setCtx('sp-interact-btn', Boolean(this.nearestStation), 'sp-interact-label', this.nearestStation ? this.nearestStation.prompt : '');
+
+      const ctxOrder = [
+        { id: 'sp-prop-btn',     lbl: 'sp-prop-label',     show: Boolean(this.heldBall),    txt: propLabel },
+        { id: 'sp-puzzle-btn',   lbl: 'sp-puzzle-label',   show: Boolean(this.nearPuzzle),  txt: this.nearPuzzle ? `Головоломка: ${this.nearPuzzle.title}` : '' },
+        { id: 'sp-npc-btn',      lbl: 'sp-npc-label',      show: Boolean(this.nearNpc),     txt: this.nearNpc ? `Поговорити: ${this.nearNpc.name}` : '' },
+        { id: 'sp-door-btn',     lbl: 'sp-door-label',     show: Boolean(this.nearDoor),    txt: this.nearDoor ? (doorLocked ? `Відімкнути: ${this.nearDoor.label}` : this.nearDoor.label) : '' },
+        { id: 'sp-secret-btn',   lbl: 'sp-secret-label',   show: Boolean(this.nearSecret),  txt: 'Оглянути схованку!' },
+        { id: 'sp-lever-btn',    lbl: 'sp-lever-label',    show: Boolean(this.nearLever),   txt: this.nearLever ? this.nearLever.label : '' },
+        { id: 'sp-hazard-btn',   lbl: 'sp-hazard-label',   show: Boolean(this.nearHazard),  txt: this.nearHazard ? this.nearHazard.label : '' },
+        { id: 'sp-prop-btn',     lbl: 'sp-prop-label',     show: Boolean(this.nearProp),    txt: propLabel },
+        { id: 'sp-interact-btn', lbl: 'sp-interact-label', show: Boolean(this.nearestStation), txt: this.nearestStation ? this.nearestStation.prompt : '' },
+        { id: 'sp-stair-btn',    lbl: 'sp-stair-label',    show: Boolean(this.nearStairInfo),  txt: this.nearStairInfo ? this.nearStairInfo.label : '' }
+      ];
+      let chosenId = null;
+      if (!this.player.stairClimb) {
+        const winner = ctxOrder.find(c => c.show);
+        if (winner) {
+          chosenId = winner.id;
+          const lblEl = document.getElementById(winner.lbl);
+          if (lblEl && winner.txt) lblEl.textContent = winner.txt;
+        }
+      }
+      ['sp-puzzle-btn', 'sp-prop-btn', 'sp-lever-btn', 'sp-hazard-btn', 'sp-npc-btn', 'sp-door-btn', 'sp-secret-btn', 'sp-stair-btn', 'sp-interact-btn'].forEach(btnId => {
+        const el = document.getElementById(btnId);
+        if (el) el.style.display = (btnId === chosenId) ? 'flex' : 'none';
+      });
     }
 
     // ------------------------------------------------------------------------
@@ -2305,6 +2422,7 @@
       const canvas = document.getElementById('spirit-2d-canvas');
       if (canvas) {
         canvas.addEventListener('pointerdown', (e) => {
+          this.toggleQuickMenu(false);
           if (this.atlasMode) { this.handleAtlasPointer(e.clientX, e.clientY); return; }
           if (!this._renderTransform) return;
           const rect = canvas.getBoundingClientRect();
@@ -2317,33 +2435,72 @@
           // Якщо Даніка тримає м'яч — клік по баскетбольному кільцю (або у верхню частину неба) одразу кидає м'яч!
           if (this.heldBall) {
             const hoop = this.getActiveBasketballHoop();
-            if ((hoop && Math.hypot(wx - hoop.x, wy - hoop.y) < 280) || wy < this.player.y - 180) {
+            if ((hoop && Math.hypot(wx - hoop.x, wy - hoop.y) < 240) || wy < this.player.y - 190) {
               this.shootHeldBall(wx, wy);
               return;
             }
           }
           // Інтерактивні об'єкти на намальованому фоні Школи (0 рамок і підсвіток — 100% природна взаємодія!):
           if (this.currentRoom === 'mega_school') {
-            // 1) Зелена класна дошка (Зона 2) — відкриває малювання/письмо крейдою!
-            if (window.SPIRIT_CHALKBOARD && wx >= 2720 && wx <= 3480 && wy >= 680 && wy <= 980) {
+            if (window.SPIRIT_CHALKBOARD && wx >= 2730 && wx <= 3470 && wy >= 685 && wy <= 975) {
               this.spawnSparkleBurst(wx, wy, '#a7f3d0', 14);
               window.SPIRIT_CHALKBOARD.open();
               return;
             }
-            // 2) Глобус у Лабораторії Науки (Зона 3) — крутящася Земля, прапори й карта Європи!
-            if (window.SPIRIT_GLOBE && (Math.hypot(wx - 6437, wy - 776) < 165 || Math.hypot(wx - 6380, wy - 445) < 95)) {
+            if (window.SPIRIT_GLOBE && (Math.hypot(wx - 6437, wy - 776) < 130 || Math.hypot(wx - 6380, wy - 445) < 82)) {
               this.spawnSparkleBurst(wx, wy, '#38bdf8', 18);
               window.SPIRIT_GLOBE.open();
               return;
             }
-            // 3) Партитура / Пюпітр із нотами та Рояль на сцені (Зона 4) — завдання на знання нот + піаніно!
-            if (window.SPIRIT_MUSIC_NOTES && ((wx >= 8700 && wx <= 8965 && wy >= 715 && wy <= 1040) || (wx >= 8965 && wx <= 9335 && wy >= 630 && wy <= 1020))) {
+            if (window.SPIRIT_MUSIC_NOTES && ((wx >= 8710 && wx <= 8955 && wy >= 725 && wy <= 1030) || (wx >= 8965 && wx <= 9325 && wy >= 640 && wy <= 1015))) {
               this.spawnSparkleBurst(wx, wy, '#fde047', 18);
               window.SPIRIT_MUSIC_NOTES.open();
               return;
             }
           }
-          // 4) Лаконічні інтерактивні експонати на фоні (Класи Літератури, Спорту, Математики, Біології + Музей України!)
+          // Обираємо НАЙБЛИЖЧИЙ точний об'єкт під пальцем/курсором (малий радіус — предмети не пересікаються!)
+          const hits = [];
+          for (const pz of this.getRoomPuzzles(this.currentRoom)) {
+            if (!(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId))) {
+              const d = Math.hypot(wx - pz.x, wy - (pz.y - 80));
+              if (d < 88) hits.push({ d, fn: () => this.openNearPuzzle(pz) });
+            }
+          }
+          for (const pr of (this.activeProps || [])) {
+            if (!pr.popped && !pr.heldByDanika) {
+              const d = Math.hypot(wx - pr.x, wy - (pr.y - 45));
+              if (d < 82) hits.push({ d, fn: () => this.interactWithProp(pr) });
+            }
+          }
+          for (const sec of (cfg.secrets || [])) {
+            if (!this.progress.foundSecrets[sec.id]) {
+              const d = Math.hypot(wx - sec.x, wy - sec.y);
+              if (d < (sec.invisible ? 105 : 82)) hits.push({ d, fn: () => this.collectNearSecret(sec) });
+            }
+          }
+          for (const npc of (cfg.npcs || [])) {
+            const d = Math.hypot(wx - npc.x, wy - (npc.y - 115));
+            if (d < 92) hits.push({ d, fn: () => this.talkToNearNpc(npc) });
+          }
+          for (const door of (cfg.doors || [])) {
+            const d = Math.hypot(wx - door.x, wy - (door.y - 105));
+            if (d < 85 && Math.hypot(this.player.x - door.x, this.player.y - door.y) < 260) {
+              hits.push({ d, fn: () => this.useNearDoor(door) });
+            }
+          }
+          for (const sp of (cfg.stairPaths || [])) {
+            const a = sp.points[0], b = sp.points[sp.points.length - 1];
+            const da = Math.hypot(wx - a.x, wy - (a.y - 36));
+            const db = Math.hypot(wx - b.x, wy - (b.y - 36));
+            if (da < 85 && Math.hypot(this.player.x - a.x, this.player.y - a.y) < 260) hits.push({ d: da, fn: () => this.startAutoStairClimb({ sp, dir: 1 }) });
+            if (db < 85 && Math.hypot(this.player.x - b.x, this.player.y - b.y) < 260) hits.push({ d: db, fn: () => this.startAutoStairClimb({ sp, dir: -1 }) });
+          }
+          if (hits.length) {
+            hits.sort((a, b) => a.d - b.d);
+            hits[0].fn();
+            return;
+          }
+          // Лаконічні інтерактивні експонати на фоні (Класи Літератури, Спорту, Математики, Біології + Музей України!)
           if (window.SPIRIT_EXHIBITS) {
             const ex = window.SPIRIT_EXHIBITS.findAt(this.currentRoom, wx, wy);
             if (ex) {
@@ -2351,34 +2508,6 @@
               window.SPIRIT_EXHIBITS.open(ex);
               return;
             }
-          }
-          // Клік по постаменту навчальної головоломки (Фрагмент Карти Скарбів)!
-          for (const pz of this.getRoomPuzzles(this.currentRoom)) {
-            if (!(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)) && Math.hypot(wx - pz.x, wy - (pz.y - 85)) < 115) {
-              this.openNearPuzzle(pz); return;
-            }
-          }
-          // Клік по інтерактивному предмету (м'яч, дзвоник, кульки, автомат, фонтан, сюрприз)!
-          for (const pr of (this.activeProps || [])) {
-            if (!pr.popped && Math.hypot(wx - pr.x, wy - (pr.y - 55)) < 110) {
-              this.interactWithProp(pr); return;
-            }
-          }
-          // Клік по схованці або 100% невидимому прихованому предмету!
-          for (const sec of (cfg.secrets || [])) {
-            if (!this.progress.foundSecrets[sec.id] && Math.hypot(wx - sec.x, wy - sec.y) < (sec.invisible ? 155 : 120)) {
-              this.collectNearSecret(sec); return;
-            }
-          }
-          // Клік по NPC
-          for (const npc of (cfg.npcs || [])) {
-            if (Math.hypot(wx - npc.x, wy - (npc.y - 120)) < 130) { this.talkToNearNpc(npc); return; }
-          }
-          // Клік по сходах
-          for (const sp of (cfg.stairPaths || [])) {
-            const a = sp.points[0], b = sp.points[sp.points.length - 1];
-            if (Math.hypot(wx - a.x, wy - a.y) < 115 && Math.hypot(this.player.x - a.x, this.player.y - a.y) < 320) { this.startAutoStairClimb({ sp, dir: 1 }); return; }
-            if (Math.hypot(wx - b.x, wy - b.y) < 115 && Math.hypot(this.player.x - b.x, this.player.y - b.y) < 320) { this.startAutoStairClimb({ sp, dir: -1 }); return; }
           }
           this.player.navTarget = { x: Math.max(95, Math.min(this.WORLD_W - 95, wx)), y: wy };
         });
@@ -2425,6 +2554,7 @@
       set('sp-lvl-val', this.getLevel());
       set('sp-unlocked-count', this.progress.unlockedRooms.length);
       set('sp-quests-count', this.progress.completedQuests.length);
+      this.renderInventoryBar();
       if (window.SPIRIT_REWARDS) window.SPIRIT_REWARDS.syncTopCounter();
     }
 

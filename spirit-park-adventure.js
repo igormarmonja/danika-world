@@ -139,15 +139,11 @@
       id: 'pk_npc_nicole', name: 'Ніколь', role: 'Подружка в Лабіринті',
       sprite: 'assets/characters/char_pet_nicole.png',
       x: 10860, y: GROUND_Y, patrolMin: 10720, patrolMax: 11020, speed: 68, facing: -1,
-      questId: 'q_megapark_maze', isPuzzle: true,
-      puzzle: {
-        q: 'Секрет Лабіринту: У кошику було 18 полуничок. Даніка і Бруно з’їли 5. Скільки полуничок залишилось?',
-        options: ['13 полуничок', '12 полуничок', '14 полуничок'],
-        correct: 0
-      },
+      questId: 'q_megapark_maze', needItem: 'golden_bone', rewardItem: 'key_park_gazebo',
       rewardCoins: 55, rewardXp: 70,
-      dialogBefore: 'Ти пройшла колючі кущі лабіринту! Допоможи мені порахувати ягідки, і я покажу дорогу до Водоспаду Скарбів!',
-      dialogAfter: 'Водоспад Бажань і Золота Альтанка вже зовсім поруч праворуч!'
+      dialogBefore: 'Привіт у Лабіринті Кущів! Бруно загубив Золоту Кісточку на початку лабіринту (біля кущів ліворуч). Знайди її в Рюкзачок — і я дам тобі Ключ Водоспаду Бажань!',
+      dialogReady: 'Ура! Золота Кісточка у твоєму Рюкзачку! Тримай Ключ Водоспаду Бажань — відмикай Секретну Браму біля водоспаду в Зоні 6!',
+      dialogAfter: 'Супер! Тепер Секретна Брама Водоспаду веде просто у Гранд-Готель!'
     },
     {
       id: 'pk_npc_chloe', name: 'Хлоя', role: 'Хранителька Водоспаду',
@@ -170,7 +166,7 @@
     { id: 'pk_sec_2', x: 3460,        y: 940, label: 'Золотий м’ячик біля веселкового тунелю', coins: 30, xp: 25 },
     { id: 'pk_sec_3', x: 4800 + 1850, y: 920, label: 'Річкова перлина за кам’яним стовпом', coins: 35, xp: 25 },
     { id: 'pk_sec_4', x: 7200 + 1260, y: 615, label: 'Ліхтарик на підвісному містку', coins: 35, xp: 30 },
-    { id: 'pk_sec_5', x: 9600 + 1150, y: 445, label: 'Кристал на верхній гілці лабіринту', coins: 40, xp: 35 },
+    { id: 'pk_sec_5', x: 9600 + 780,  y: 960, giveItem: 'golden_bone', label: 'Золота Кісточка Бруно (для Ніколь!)', coins: 35, xp: 30 },
     { id: 'pk_sec_6', x: 12000 + 960, y: 990, label: 'Веселковий камінь біля водоспаду', coins: 45, xp: 35 }
   ];
 
@@ -179,8 +175,9 @@
   ];
 
   const DOORS = [
-    { id: 'pk_door_start', x: 140,   y: GROUND_Y, label: 'Далі ліворуч: Музей України',    targetRoom: 'museum_ukraine', targetX: 6700, targetY: 1135, needKey: null },
-    { id: 'pk_door_end',   x: 14220, y: GROUND_Y, label: 'Далі праворуч: Мега-Меркадона',  targetRoom: 'mercadona',      targetX: 340,  targetY: 1135, needKey: null }
+    { id: 'pk_door_start',  x: 140,   y: GROUND_Y, label: 'Далі ліворуч: Музей України',         targetRoom: 'museum_ukraine', targetX: 6700, targetY: 1135, needKey: null },
+    { id: 'pk_door_secret', x: 13260, y: GROUND_Y, label: 'Секретна Брама Водоспаду (у Готель)', targetRoom: 'hotel',          targetX: 380,  targetY: 1230, needKey: 'key_park_gazebo', unlockRoomOnOpen: 'hotel' },
+    { id: 'pk_door_end',    x: 14220, y: GROUND_Y, label: 'Далі праворуч: Мега-Меркадона',       targetRoom: 'mercadona',      targetX: 340,  targetY: 1135, needKey: null }
   ];
 
   // Завантаження 6 мальованих панорам та вирізання 6 мальованих пропсів (3x2)

@@ -4,21 +4,25 @@
 // ============================================================================
 
 (function () {
-  const REWARDS_SAVE_KEY = 'danika_real_rewards_v1';
+  const REWARDS_SAVE_KEY = 'danika_real_rewards_v2';
 
   const DEFAULT_REWARDS_STATE = {
     pin: '1234',
     difficulty: 'medium', // 'easy' | 'medium' | 'hard'
-    mapShards: [],        // IDs зібраних фрагментів Великої Карти Скарбів (до 24, ціль 16!)
-    completedLevels: [],  // IDs пройдених рівнів (Зірки Рівнів)
+    tasksSolved: 0,       // Зірки Знань (за кожну розв’язану задачу/головоломку/англійську!)
+    mapShards: [],        // IDs зібраних фрагментів Великої Карти Скарбів
+    completedLevels: [],  // IDs пройдених рівнів
     vouchers: [],         // Отримані купони { id, title, date, redeemed }
     learningLog: [],      // [{ subject, text, time }]
     gifts: [
-      { id: 'gift_icecream', title: 'Улюблене морозиво або смачний десерт', coins: 120, shards: 2, levels: 0 },
-      { id: 'gift_movie',    title: 'Сімейний кіновечір із попкорном',       coins: 200, shards: 4, levels: 1 },
-      { id: 'gift_toy',      title: 'Іграшка-сюрприз у магазині',            coins: 350, shards: 6, levels: 1 },
-      { id: 'gift_park',     title: 'Похід у Чачі Пірулі / на атракціони',   coins: 550, shards: 10, levels: 2 },
-      { id: 'gift_dream',    title: 'Головна Іграшка Мрії Даніки!',          coins: 900, shards: 16, levels: 4 }
+      { id: 'gift_yt_30',    title: '30 хвилин перегляду YouTube',                  tasks: 5,  coins: 120, shards: 0, levels: 0 },
+      { id: 'gift_tab_30',   title: '30 хвилин гри на планшеті',                    tasks: 6,  coins: 150, shards: 0, levels: 0 },
+      { id: 'gift_icecream', title: 'Улюблене морозиво або смачний десерт',         tasks: 6,  coins: 160, shards: 1, levels: 0 },
+      { id: 'gift_screen_60',title: '60 хвилин YouTube або гри на планшеті',        tasks: 8,  coins: 220, shards: 2, levels: 0 },
+      { id: 'gift_movie',    title: 'Сімейний кіновечір із попкорном',              tasks: 10, coins: 280, shards: 3, levels: 1 },
+      { id: 'gift_squishy',  title: 'Сквиші-смаколики або Mini World сюрприз',       tasks: 14, coins: 380, shards: 5, levels: 1 },
+      { id: 'gift_remy',     title: 'Фігурка Funko POP! «Ремі з сиром»',            tasks: 18, coins: 500, shards: 8, levels: 2 },
+      { id: 'gift_dream',    title: 'Іграшка Мрії (Rainbocorns / Самокат / Ролики)',tasks: 25, coins: 800, shards: 12, levels: 3 }
     ]
   };
 
@@ -75,14 +79,18 @@
     recordLearning(subject, text) {
       const now = new Date();
       const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+      this.data.tasksSolved = (this.data.tasksSolved || 0) + 1;
       this.data.learningLog.unshift({ subject, text, time: t });
-      if (this.data.learningLog.length > 40) this.data.learningLog.length = 40;
+      if (this.data.learningLog.length > 50) this.data.learningLog.length = 50;
       this.save();
+      this.syncTopCounter();
     }
 
     syncTopCounter() {
       const el = document.getElementById('sp-shards-val');
       if (el) el.textContent = `${this.getShardCount()}/16`;
+      const stEl = document.getElementById('sp-stars-val');
+      if (stEl) stEl.textContent = this.data.tasksSolved || 0;
     }
 
     ensureDOM() {
@@ -193,6 +201,7 @@
 
     renderGiftsTab(body) {
       const coins = this.getCoins();
+      const tasks = this.data.tasksSolved || 0;
       const shards = this.getShardCount();
       const lvls = this.data.completedLevels.length;
 
@@ -204,25 +213,28 @@
 
       body.innerHTML = `
         <div style="font-size:0.84rem; color:#7dd3fc; font-weight:800; margin-bottom:8px;">
-          Велика Карта Скарбів Гандії та Валенсії: відкрито ${shards} із 16 фрагментів • Пройдено рівнів: ${lvls} • Монет: ${coins}
+          Зірок Знань (завдань): <b style="color:#fde047;">${tasks}</b> • Карта Скарбів: ${shards}/16 • Монет: ${coins}
         </div>
         <div class="sp-map-board"><div class="sp-map-grid">${mapCells}</div></div>
-        <div style="font-size:0.82rem; color:#cbd5e1; margin-bottom:10px;">
-          Розв’язуй головоломки, знаходь фрагменти Карти та заробляй справжні подарунки від тата й мами!
+        <div style="font-size:0.81rem; color:#cbd5e1; margin-bottom:10px;">
+          Монети витрачай у Гардеробі на одяг, а розв’язуючи навчальні задачі та головоломки (5–8 штук) — відкривай справжні подарунки від тата й мами!
         </div>
         ${this.data.gifts.map(g => {
+          const reqTasks = g.tasks || 5;
+          const okTasks = tasks >= reqTasks;
           const okCoins = coins >= g.coins;
-          const okShards = shards >= g.shards;
-          const okLvls = lvls >= g.levels;
-          const canClaim = okCoins && okShards && okLvls;
+          const okShards = shards >= (g.shards || 0);
+          const okLvls = lvls >= (g.levels || 0);
+          const canClaim = okTasks && okCoins && okShards && okLvls;
           return `
             <div class="sp-gift-row ${canClaim ? 'ready' : ''}">
               <div>
-                <div style="font-weight:900; font-size:0.95rem; color:#fef9c3;">${g.title}</div>
+                <div style="font-weight:900; font-size:0.94rem; color:#fef9c3;">${g.title}</div>
                 <div style="font-size:0.78rem; color:#cbd5e1; margin-top:3px;">
-                  Монети: <b style="color:${okCoins ? '#4ade80' : '#fda4af'}">${coins}/${g.coins}</b> •
-                  Карта: <b style="color:${okShards ? '#4ade80' : '#fda4af'}">${shards}/${g.shards}</b>
-                  ${g.levels > 0 ? `• Рівні: <b style="color:${okLvls ? '#4ade80' : '#fda4af'}">${lvls}/${g.levels}</b>` : ''}
+                  Завдання: <b style="color:${okTasks ? '#4ade80' : '#fda4af'}">${tasks}/${reqTasks}</b> •
+                  Монети: <b style="color:${okCoins ? '#4ade80' : '#fda4af'}">${coins}/${g.coins}</b>
+                  ${(g.shards || 0) > 0 ? `• Карта: <b style="color:${okShards ? '#4ade80' : '#fda4af'}">${shards}/${g.shards}</b>` : ''}
+                  ${(g.levels || 0) > 0 ? `• Рівні: <b style="color:${okLvls ? '#4ade80' : '#fda4af'}">${lvls}/${g.levels}</b>` : ''}
                 </div>
               </div>
               <button class="sp-rw-tab ${canClaim ? 'active' : ''}" ${canClaim ? '' : 'disabled style="opacity:0.45;cursor:not-allowed;"'}
@@ -239,8 +251,11 @@
       const g = this.data.gifts.find(x => x.id === giftId);
       if (!g || !window.roblox3D) return;
       const coins = this.getCoins();
-      if (coins < g.coins || this.getShardCount() < g.shards || this.data.completedLevels.length < g.levels) return;
+      const tasks = this.data.tasksSolved || 0;
+      const reqTasks = g.tasks || 5;
+      if (tasks < reqTasks || coins < g.coins || this.getShardCount() < (g.shards || 0) || this.data.completedLevels.length < (g.levels || 0)) return;
       window.roblox3D.progress.coins -= g.coins;
+      this.data.tasksSolved = Math.max(0, tasks - reqTasks);
       window.roblox3D.saveProgress();
       window.roblox3D.syncHUD();
       const now = new Date();
@@ -251,6 +266,7 @@
         redeemed: false
       });
       this.save();
+      this.syncTopCounter();
       if (window.confetti) window.confetti({ particleCount: 95, spread: 85 });
       if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
       this.switchTab('vouchers');
@@ -356,10 +372,10 @@
 
     addCustomGift() {
       const t = document.getElementById('pg-title').value.trim();
-      const c = Math.max(20, parseInt(document.getElementById('pg-coins').value, 10) || 200);
-      const s = Math.max(0, parseInt(document.getElementById('pg-shards').value, 10) || 2);
+      const c = Math.max(20, parseInt(document.getElementById('pg-coins').value, 10) || 160);
+      const s = Math.max(0, parseInt(document.getElementById('pg-shards').value, 10) || 1);
       if (!t) return;
-      this.data.gifts.push({ id: 'g_' + Date.now(), title: t, coins: c, shards: s, levels: 0 });
+      this.data.gifts.push({ id: 'g_' + Date.now(), title: t, tasks: 6, coins: c, shards: s, levels: 0 });
       this.save();
       this.switchTab('parent');
     }
