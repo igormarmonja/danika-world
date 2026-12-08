@@ -27,7 +27,8 @@
     pin: `<svg viewBox="0 0 24 24" fill="none"><path d="M12 21s6.5-5.8 6.5-11a6.5 6.5 0 10-13 0c0 5.2 6.5 11 6.5 11z" fill="#38BDF8" stroke="#FFFFFF" stroke-width="1.7"/><circle cx="12" cy="10" r="2.3" fill="#FFFFFF"/></svg>`,
     bag: `<svg viewBox="0 0 24 24" fill="none"><path d="M7 9V7a5 5 0 0110 0v2" stroke="#FDE047" stroke-width="1.9" stroke-linecap="round"/><rect x="4.5" y="9" width="15" height="11.5" rx="3" fill="rgba(250,204,21,0.22)" stroke="#FEF08A" stroke-width="1.8"/><path d="M9.5 13.5h5" stroke="#FEF9C3" stroke-width="1.8" stroke-linecap="round"/></svg>`,
     menu: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 7h15M4.5 12h15M4.5 17h15" stroke="#FFFFFF" stroke-width="2.1" stroke-linecap="round"/></svg>`,
-    book: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 5.5A2.5 2.5 0 017 3h11.5v16H7a2.5 2.5 0 00-2.5 2V5.5z" fill="rgba(56,189,248,0.24)" stroke="#BAE6FD" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 19h11.5M9 8h6M9 11.5h4.5" stroke="#E0F2FE" stroke-width="1.6" stroke-linecap="round"/></svg>`
+    book: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 5.5A2.5 2.5 0 017 3h11.5v16H7a2.5 2.5 0 00-2.5 2V5.5z" fill="rgba(56,189,248,0.24)" stroke="#BAE6FD" stroke-width="1.7" stroke-linejoin="round"/><path d="M7 19h11.5M9 8h6M9 11.5h4.5" stroke="#E0F2FE" stroke-width="1.6" stroke-linecap="round"/></svg>`,
+    speaker: `<svg viewBox="0 0 24 24" fill="none"><path d="M4.5 9.5h4l5-4.5v14l-5-4.5h-4v-5z" fill="rgba(250,204,21,0.3)" stroke="#FDE047" stroke-width="1.8" stroke-linejoin="round"/><path d="M16.5 8.5a4.5 4.5 0 010 7M19 6a8 8 0 010 12" stroke="#FEF08A" stroke-width="1.8" stroke-linecap="round"/></svg>`
   };
   window.SPIRIT_ICONS = ICONS;
 

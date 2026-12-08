@@ -365,7 +365,10 @@
       const opts = (item.options || []).slice().sort(() => Math.random() - 0.5);
 
       body.innerHTML = `
-        <button class="sp-lh-tab" onclick="window.SPIRIT_LEARNING_HUB.renderList()" style="margin-bottom:10px;">← Назад до списку</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button class="sp-lh-tab" onclick="window.SPIRIT_LEARNING_HUB.renderList()">← Назад до списку</button>
+          <button class="sp-lh-tab active" id="lh-quiz-voice" style="border-color:#facc15; color:#fef08a;">Озвучити завдання (−20 монет)</button>
+        </div>
         <div style="font-weight:900; font-size:1.02rem; color:#fde047; margin-bottom:8px;">${stripEmoji(item.title || 'Загадка')}</div>
         <div style="font-size:0.96rem; line-height:1.5; background:rgba(255,255,255,0.06); padding:13px 15px; border-radius:12px; margin-bottom:12px;">
           ${stripEmoji(item.question)}
@@ -373,6 +376,12 @@
         ${opts.map(o => `<button class="sp-lh-opt" data-ok="${o === item.answer ? '1' : '0'}">${o}</button>`).join('')}
         <div id="lh-fb" style="min-height:24px; text-align:center; font-weight:800; margin-top:8px;"></div>
       `;
+      body.querySelector('#lh-quiz-voice').onclick = () => {
+        const optText = opts.map((o, i) => `Варіант ${i + 1}: ${o}`).join('. ');
+        const full = `${stripEmoji(item.question)}. ${optText}`;
+        if (window.roblox3D && window.roblox3D.speakTaskPaid) window.roblox3D.speakTaskPaid(full, 'uk-UA', 20);
+        else this.speak(full, 'uk-UA');
+      };
       body.querySelectorAll('.sp-lh-opt').forEach(btn => {
         btn.onclick = () => {
           const fb = document.getElementById('lh-fb');
@@ -401,13 +410,15 @@
           ${(p.lines || [p.text || '']).join('\n')}
         </div>
         <div style="display:flex; gap:9px; flex-wrap:wrap;">
-          <button class="sp-lh-tab active" id="lh-poem-listen">Послухати віршик</button>
+          <button class="sp-lh-tab active" id="lh-poem-listen" style="border-color:#facc15; color:#fef08a;">Послухати віршик (−20 монет)</button>
           <button class="sp-lh-tab" style="border-color:#4ade80; color:#bbf7d0;" id="lh-poem-done">Я прочитала віршик! (+20 монет)</button>
         </div>
         <div id="lh-fb" style="min-height:22px; font-weight:800; margin-top:8px;"></div>
       `;
       body.querySelector('#lh-poem-listen').onclick = () => {
-        this.speak(p.voiceText || (p.lines ? p.lines.join('. ') : (p.text || '')), 'uk-UA');
+        const txt = p.voiceText || (p.lines ? p.lines.join('. ') : (p.text || ''));
+        if (window.roblox3D && window.roblox3D.speakTaskPaid) window.roblox3D.speakTaskPaid(txt, 'uk-UA', 20);
+        else this.speak(txt, 'uk-UA');
       };
       body.querySelector('#lh-poem-done').onclick = () => {
         const first = this.awardLearningTask(p.id, 'Віршик', p.title, 20, 25);

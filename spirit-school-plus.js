@@ -373,6 +373,14 @@
       } catch (e) {}
     }
 
+    speakPaid(text, lang = 'uk-UA') {
+      if (window.roblox3D && window.roblox3D.speakTaskPaid) {
+        return window.roblox3D.speakTaskPaid(text, lang, 20);
+      }
+      this.speak(text, lang);
+      return true;
+    }
+
     rewardOnce(bucketKey, itemId, subject, label, coins = 25, xp = 25) {
       this.state[bucketKey] = this.state[bucketKey] || {};
       const first = !this.state[bucketKey][itemId];
@@ -518,12 +526,12 @@
           <div style="background:rgba(255,255,255,0.06); border-left:3.5px solid #f472b6; border-radius:14px; padding:16px 18px; font-size:1.03rem; line-height:1.75; white-space:pre-line; color:#fef9c3;">${book.lines.join('\n')}</div>
           <div style="font-size:0.82rem; color:#cbd5e1; margin:10px 0;">${book.tip}</div>
           <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-            <button class="sp-sp-btn active" id="sp-poem-listen">Послухати віршик</button>
+            <button class="sp-sp-btn active" id="sp-poem-listen" style="border-color:#facc15; color:#fef08a;">Послухати віршик (−20 монет)</button>
             <button class="sp-sp-btn primary" id="sp-poem-ok">${done ? 'Віршик вже вивчено! Прочитати ще раз' : 'Я вивчила віршик! (+25 монет і +1 Зірка)'}</button>
           </div>
           <div id="sp-book-fb" style="min-height:24px; font-weight:800; margin-top:10px;"></div>
         `;
-        body.querySelector('#sp-poem-listen').onclick = () => this.speak(book.lines.join('. '), 'uk-UA');
+        body.querySelector('#sp-poem-listen').onclick = () => this.speakPaid(book.lines.join('. '), 'uk-UA');
         body.querySelector('#sp-poem-ok').onclick = () => {
           const first = this.rewardOnce('booksDone', book.id, 'Віршик', book.title, 25, 25);
           const fb = document.getElementById('sp-book-fb');
@@ -654,7 +662,10 @@
       const body = document.getElementById('sp-sp-body');
       const done = Boolean(this.state.coachDone && this.state.coachDone[m.id]);
       body.innerHTML = `
-        <button class="sp-sp-btn" onclick="window.SPIRIT_SCHOOL_PLUS.renderCoachList()" style="margin-bottom:10px;">← До всіх завдань фізрука</button>
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin-bottom:10px;">
+          <button class="sp-sp-btn" onclick="window.SPIRIT_SCHOOL_PLUS.renderCoachList()">← До всіх завдань фізрука</button>
+          <button class="sp-sp-btn active" id="sp-coach-voice" style="border-color:#facc15; color:#fef08a;">Озвучити завдання (−20 монет)</button>
+        </div>
         <div style="background:rgba(255,255,255,0.06); border:1px solid rgba(56,189,248,0.35); border-radius:16px; padding:16px;">
           <div style="font-size:0.76rem; color:#7dd3fc; font-weight:800;">${m.category}</div>
           <div style="font-size:1.15rem; font-weight:900; color:#fde047; margin:4px 0 8px;">${m.title}</div>
@@ -692,6 +703,9 @@
           }, 1000);
         };
       }
+      body.querySelector('#sp-coach-voice').onclick = () => {
+        this.speakPaid(`${m.title}. ${m.desc}`, 'uk-UA');
+      };
       body.querySelector('#sp-coach-confirm').onclick = () => {
         const first = this.rewardOnce('coachDone', m.id, 'Фізкультура / Дім', m.title, m.coins, 30);
         const fb = document.getElementById('sp-coach-fb');
@@ -743,7 +757,10 @@
           `).join('')}
         </div>
         <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-top:10px; flex-wrap:wrap;">
-          <button class="sp-sp-btn" id="sp-logic-hint-btn">Підказка</button>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button class="sp-sp-btn" id="sp-logic-hint-btn">Підказка</button>
+            <button class="sp-sp-btn active" id="sp-logic-voice-btn" style="border-color:#facc15; color:#fef08a;">Озвучити задачу (−20 монет)</button>
+          </div>
           <button class="sp-sp-btn active" onclick="window.SPIRIT_SCHOOL_PLUS.logicIdx=(window.SPIRIT_SCHOOL_PLUS.logicIdx+1)%${LOGIC_PUZZLES.length}; window.SPIRIT_SCHOOL_PLUS.renderLogicPuzzle()">Наступна задачка →</button>
         </div>
         <div id="sp-logic-fb" style="min-height:26px; font-weight:800; font-size:0.88rem; margin-top:8px; line-height:1.4;"></div>
@@ -753,6 +770,9 @@
       body.querySelector('#sp-logic-hint-btn').onclick = () => {
         fb.style.color = '#bae6fd';
         fb.textContent = 'Підказка: ' + pz.hint;
+      };
+      body.querySelector('#sp-logic-voice-btn').onclick = () => {
+        this.speakPaid(`${pz.title}. ${pz.q} Підказка: ${pz.hint}`, 'uk-UA');
       };
       body.querySelectorAll('.sp-sp-opt').forEach(btn => {
         btn.onclick = () => {
@@ -828,7 +848,7 @@
           </div>
           <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
             <button class="sp-sp-btn" onclick="window.SPIRIT_SCHOOL_PLUS.bfIndex=(window.SPIRIT_SCHOOL_PLUS.bfIndex+9)%10; window.SPIRIT_SCHOOL_PLUS.renderButterflies()">← Попередній</button>
-            <button class="sp-sp-btn active" id="sp-bf-voice">Послухати факт</button>
+            <button class="sp-sp-btn active" id="sp-bf-voice" style="border-color:#facc15; color:#fef08a;">Озвучити факт (−20 монет)</button>
             <button class="sp-sp-btn primary" id="sp-bf-learn">${isDone ? 'Запам’ятала!' : 'Запам’ятала! (+10 монет)'}</button>
             <button class="sp-sp-btn" onclick="window.SPIRIT_SCHOOL_PLUS.bfIndex=(window.SPIRIT_SCHOOL_PLUS.bfIndex+1)%10; window.SPIRIT_SCHOOL_PLUS.renderButterflies()">Наступний →</button>
           </div>
@@ -840,7 +860,7 @@
           </div>
           <div id="sp-bf-fb" style="min-height:22px; text-align:center; font-weight:800; margin-top:8px;"></div>
         `;
-        body.querySelector('#sp-bf-voice').onclick = () => this.speak(`${bf.name}. Живе: ${bf.region}. ${bf.power}`, 'uk-UA');
+        body.querySelector('#sp-bf-voice').onclick = () => this.speakPaid(`${bf.name}. Живе: ${bf.region}. ${bf.power}`, 'uk-UA');
         body.querySelector('#sp-bf-learn').onclick = () => {
           this.state.butterfliesStudied = this.state.butterfliesStudied || {};
           const first = !this.state.butterfliesStudied[bf.id];
@@ -873,11 +893,18 @@
             <div style="font-size:0.84rem; color:#334155; font-weight:800; margin-top:8px;">Підказка: ${target.clue}</div>
           </div>
           <div style="font-weight:900; font-size:0.96rem; color:#fef08a; text-align:center; margin:8px 0;">Як називається цей прекрасний метелик?</div>
+          <div style="display:flex; justify-content:center; margin-bottom:8px;">
+            <button class="sp-sp-btn active" id="sp-bf-quiz-voice" style="border-color:#facc15; color:#fef08a;">Озвучити підказку (−20 монет)</button>
+          </div>
           <div style="display:grid; grid-template-columns:repeat(2, 1fr); gap:8px;">
             ${opts.map(o => `<button class="sp-sp-opt" style="margin:0; text-align:center;" data-ok="${o.id === target.id ? '1' : '0'}">${o.name}</button>`).join('')}
           </div>
           <div id="sp-bf-fb" style="min-height:24px; text-align:center; font-weight:800; margin-top:9px;"></div>
         `;
+        body.querySelector('#sp-bf-quiz-voice').onclick = () => {
+          const names = opts.map((o, i) => `Варіант ${i + 1}: ${o.name}`).join('. ');
+          this.speakPaid(`Як називається цей метелик? Підказка: ${target.clue}. ${names}`, 'uk-UA');
+        };
         body.querySelectorAll('.sp-sp-opt').forEach(btn => {
           btn.onclick = () => {
             const fb = document.getElementById('sp-bf-fb');

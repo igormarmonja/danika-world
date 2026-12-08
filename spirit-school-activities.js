@@ -812,12 +812,15 @@
           .sp-ex-opt:hover { border-color: #fde047; background: rgba(56,189,248,0.22); }
         </style>
         <div class="sp-ex-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.12);">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; padding-bottom:8px; border-bottom:1px solid rgba(255,255,255,0.12);">
             <div>
               <div id="sp-ex-cat" style="font-size:0.72rem; font-weight:900; color:#7dd3fc; text-transform:uppercase; letter-spacing:0.05em;">Експонат</div>
               <div id="sp-ex-title" style="font-size:1.1rem; font-weight:900; color:#fde047; margin-top:2px;">Назва</div>
             </div>
-            <button style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);color:#fff;width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:900;" onclick="window.SPIRIT_EXHIBITS.close()">✕</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button style="background:rgba(250,204,21,0.18);border:1px solid #facc15;color:#fef08a;padding:6px 10px;border-radius:10px;cursor:pointer;font-weight:800;font-size:0.74rem;" onclick="window.SPIRIT_EXHIBITS.speakCurrent()">Озвучити (−20)</button>
+              <button style="background:rgba(255,255,255,0.1);border:1px solid rgba(255,255,255,0.22);color:#fff;width:32px;height:32px;border-radius:10px;cursor:pointer;font-weight:900;" onclick="window.SPIRIT_EXHIBITS.close()">✕</button>
+            </div>
           </div>
           <div id="sp-ex-story" style="font-size:0.93rem; line-height:1.5; color:#e2e8f0; margin:12px 0 14px; padding:12px 14px; background:rgba(255,255,255,0.05); border-radius:12px; border-left:3px solid #fde047;"></div>
           <div id="sp-ex-q" style="font-weight:900; font-size:0.95rem; color:#bae6fd; margin-bottom:8px;"></div>
@@ -826,6 +829,16 @@
         </div>
       `;
       document.body.appendChild(div);
+    }
+
+    speakCurrent() {
+      const title = document.getElementById('sp-ex-title')?.textContent || '';
+      const story = document.getElementById('sp-ex-story')?.textContent || '';
+      const q = document.getElementById('sp-ex-q')?.textContent || '';
+      const opts = Array.from(document.querySelectorAll('#sp-ex-opts .sp-ex-opt')).map((b, i) => `Варіант ${i + 1}: ${b.textContent.trim()}`).join('. ');
+      if (window.roblox3D && window.roblox3D.speakTaskPaid) {
+        window.roblox3D.speakTaskPaid(`${title}. ${story}. Запитання: ${q}. ${opts}`, 'uk-UA', 20);
+      }
     }
 
     findAt(roomId, wx, wy) {

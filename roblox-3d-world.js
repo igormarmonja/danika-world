@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261208_3';
+  const ASSET_VER = '20261208_4';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -488,9 +488,14 @@
 
         <!-- Діалог із живим NPC -->
         <div id="sp-dialog-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
             <div style="font-weight:900; color:#e9d5ff; font-size:0.95rem;" id="sp-dialog-speaker">Пекар Пепе</div>
-            <button class="sp-close-x" style="width:26px;height:26px;" onclick="window.roblox3D.closeDialog()">${this.icon('close', 13)}</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="sp-glass-pill sp-glass-btn sp-glass-gold" style="padding:4px 9px; font-size:0.73rem;" onclick="window.roblox3D.speakCurrentDialog()" title="Послухати репліку (коштує 20 монет)">
+                ${this.icon('speaker', 14)}<span>Озвучити (−20)</span>
+              </button>
+              <button class="sp-close-x" style="width:26px;height:26px;" onclick="window.roblox3D.closeDialog()">${this.icon('close', 13)}</button>
+            </div>
           </div>
           <div id="sp-dialog-text" style="font-size:0.88rem; line-height:1.45; color:#f1f5f9;"></div>
           <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:10px;" id="sp-dialog-actions"></div>
@@ -569,7 +574,12 @@
               <h3 class="sp-sheet-title">${this.icon('sparkle', 18)}<span>Завдання Даніки</span></h3>
               <button class="sp-close-x" onclick="document.getElementById('sp-challenge-sheet').style.display='none'">${this.icon('close', 15)}</button>
             </div>
-            <p id="sp-q-text" style="font-weight:800; font-size:0.98rem; margin:14px 0; line-height:1.45;"></p>
+            <div style="display:flex; justify-content:flex-end; margin-top:10px;">
+              <button class="sp-glass-pill sp-glass-btn sp-glass-gold" style="padding:5px 11px; font-size:0.76rem;" onclick="window.roblox3D.speakCurrentChallenge()">
+                ${this.icon('speaker', 15)}<span>Озвучити завдання (−20 монет)</span>
+              </button>
+            </div>
+            <p id="sp-q-text" style="font-weight:800; font-size:0.98rem; margin:10px 0 14px; line-height:1.45;"></p>
             <div id="sp-q-options"></div>
           </div>
         </div>
@@ -949,6 +959,46 @@
         u.rate = 0.9;
         window.speechSynthesis.speak(u);
       } catch (e) {}
+    }
+
+    // Платна озвучка завдань (−20 монет): мотивує Даніку читати самій, але дає допомогу за монети!
+    speakTaskPaid(text, lang = 'uk-UA', cost = 20) {
+      const clean = String(text || '').replace(/\s+/g, ' ').trim();
+      if (!clean) return false;
+      const curCoins = (this.progress && this.progress.coins) || 0;
+      if (curCoins < cost) {
+        this.showToast(`Для озвучки потрібно ${cost} монет (у тебе ${curCoins}) — спробуй прочитати сама!`);
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+        return false;
+      }
+      this.progress.coins = curCoins - cost;
+      this.saveProgress();
+      this.syncHUD();
+      this.showToast(`Озвучка завдання (−${cost} монет)`);
+      if (window.soundFX && window.soundFX.playClick) window.soundFX.playClick();
+      if (typeof window.speechSynthesis !== 'undefined') {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(clean);
+          u.lang = lang;
+          u.rate = 0.92;
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+      return true;
+    }
+
+    speakCurrentDialog() {
+      const txtEl = document.getElementById('sp-dialog-text');
+      if (txtEl && txtEl.textContent) this.speakTaskPaid(txtEl.textContent, 'uk-UA', 20);
+    }
+
+    speakCurrentChallenge() {
+      const qEl = document.getElementById('sp-q-text');
+      const optEls = document.querySelectorAll('#sp-q-options .sp-quest-opt');
+      const opts = Array.from(optEls).map((b, i) => `Варіант ${i + 1}: ${b.textContent.trim()}`).join('. ');
+      const full = `${qEl ? qEl.textContent.trim() : ''}. ${opts}`;
+      this.speakTaskPaid(full, 'uk-UA', 20);
     }
 
     openNpcPuzzle(npcId) {

@@ -143,17 +143,29 @@
         </style>
         <div class="sp-pz-card">
           <div class="sp-pz-head">
-            <div style="display:flex; align-items:center; gap:8px;">
+            <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
               <span class="sp-pz-badge" id="sp-pz-cat">Головоломка</span>
               <span style="font-weight:900; font-size:1rem;" id="sp-pz-title">Загадка</span>
             </div>
-            <button class="sp-pz-close" onclick="window.SPIRIT_PUZZLES.close()">✕</button>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <button class="sp-pz-btn-sec" style="border-color:#facc15; color:#fef08a; padding:5px 10px; font-size:0.74rem;" onclick="window.SPIRIT_PUZZLES.speakCurrentTask()">Озвучити (−20)</button>
+              <button class="sp-pz-close" onclick="window.SPIRIT_PUZZLES.close()">✕</button>
+            </div>
           </div>
           <div id="sp-pz-body"></div>
           <div class="sp-pz-feedback" id="sp-pz-feedback"></div>
         </div>
       `;
       document.body.appendChild(div);
+    }
+
+    speakCurrentTask() {
+      const titleEl = document.getElementById('sp-pz-title');
+      const bodyEl = document.getElementById('sp-pz-body');
+      const txt = `${titleEl ? titleEl.textContent : ''}. ${bodyEl ? bodyEl.innerText : ''}`.slice(0, 420);
+      if (window.roblox3D && window.roblox3D.speakTaskPaid) {
+        window.roblox3D.speakTaskPaid(txt, 'uk-UA', 20);
+      }
     }
 
     close() {
