@@ -5,7 +5,7 @@
 // ============================================================================
 
 (function () {
-  const GLOBE_SAVE_KEY = 'danika_globe_countries_v2';
+  const GLOBE_SAVE_KEY = 'danika_globe_countries_v3';
 
   const COUNTRIES = [
     {

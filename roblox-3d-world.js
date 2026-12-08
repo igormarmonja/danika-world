@@ -7,8 +7,8 @@
 // ============================================================================
 
 (function () {
-  const SAVE_KEY = 'danika_spirit_world_v9';
-  const ASSET_VER = '20261208_2';
+  const SAVE_KEY = 'danika_spirit_world_v10';
+  const ASSET_VER = '20261208_3';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -104,10 +104,10 @@
 
     loadProgress() {
       const defaults = {
-        coins: 40,
+        coins: 0,
         xp: 0,
         level: 1,
-        unlockedRooms: ['mega_school', 'museum_ukraine', 'mega_chachi', 'mega_beach', 'mega_valencia', 'mercadona', 'petpark', 'villa', 'academy', 'beach'],
+        unlockedRooms: ['mega_school', 'museum_ukraine', 'villa'],
         unlockedOutfits: ['gandia_polo'],
         unlockedBrunoSkins: ['custom_bruno'],
         completedQuests: [],
@@ -914,7 +914,16 @@
       const hasNeed = npc.needItem ? this.hasItem(npc.needItem) : (npc.needCleanCount ? cleanCnt >= npc.needCleanCount : false);
 
       spk.textContent = `${npc.name}  •  ${npc.role}`;
-      if (done) {
+      if (npc.openCoach && window.SPIRIT_SCHOOL_PLUS) {
+        txt.textContent = npc.dialogBefore;
+        act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog(); window.SPIRIT_SCHOOL_PLUS.openCoachModal()">Відкрити Фізкульт-Завдання!</button>`;
+      } else if (npc.openLogic && window.SPIRIT_SCHOOL_PLUS) {
+        txt.textContent = npc.dialogBefore;
+        act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog(); window.SPIRIT_SCHOOL_PLUS.openLogicModal()">Розв’язати 10 задачок на логіку!</button>`;
+      } else if (npc.openButterflies && window.SPIRIT_SCHOOL_PLUS) {
+        txt.textContent = npc.dialogBefore;
+        act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog(); window.SPIRIT_SCHOOL_PLUS.openButterfliesModal()">Почати Урок Метеликів!</button>`;
+      } else if (done) {
         txt.textContent = npc.dialogAfter;
         act.innerHTML = `<button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.closeDialog()">Дякую!</button>`;
       } else if (npc.isPuzzle && npc.puzzle) {
@@ -925,7 +934,7 @@
         act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.completeNpcQuest('${npc.id}')">Отримати нагороду!</button>`;
       } else {
         txt.textContent = npc.dialogBefore + (npc.needCleanCount ? ` (Прибрано: ${cleanCnt}/${npc.needCleanCount})` : '');
-        act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog()">Зрозуміло, піду шукати!</button>`;
+        act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog()">Зрозуміло!</button>`;
       }
       box.style.display = 'block';
       if (window.soundFX && window.soundFX.playClick) window.soundFX.playClick();
@@ -1021,6 +1030,9 @@
           if (door.unlockRoomOnOpen && !this.progress.unlockedRooms.includes(door.unlockRoomOnOpen)) {
             this.progress.unlockedRooms.push(door.unlockRoomOnOpen);
           }
+          if (door.targetRoom && !this.progress.unlockedRooms.includes(door.targetRoom)) {
+            this.progress.unlockedRooms.push(door.targetRoom);
+          }
           this.saveProgress();
           this.syncHUD();
           if (window.confetti) window.confetti({ particleCount: 70, spread: 75 });
@@ -1038,6 +1050,12 @@
       if (door.unlockRoomOnOpen && !this.progress.unlockedRooms.includes(door.unlockRoomOnOpen)) {
         this.progress.unlockedRooms.push(door.unlockRoomOnOpen);
         this.saveProgress();
+      }
+      if (door.targetRoom && !this.progress.unlockedRooms.includes(door.targetRoom)) {
+        const tLoc = this.locations[door.targetRoom];
+        this.showToast(`Локація «${tLoc ? tLoc.shortName : door.targetRoom}» ще замкнена! Відкрий її на Карті, проходячи гру!`);
+        if (window.soundFX && window.soundFX.playClick) window.soundFX.playClick();
+        return;
       }
       this.switchRoom(door.targetRoom, door.targetX, door.targetY);
     }
@@ -1468,7 +1486,8 @@
           (window.SPIRIT_GLOBE && window.SPIRIT_GLOBE.isOpen) ||
           (window.SPIRIT_MUSIC_NOTES && window.SPIRIT_MUSIC_NOTES.isOpen) ||
           (window.SPIRIT_EXHIBITS && window.SPIRIT_EXHIBITS.isOpen) ||
-          (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.isOpen)
+          (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.isOpen) ||
+          (window.SPIRIT_SCHOOL_PLUS && window.SPIRIT_SCHOOL_PLUS.isOpen)
         );
         if (!modalPaused) {
           this.update(dt);
@@ -1606,19 +1625,29 @@
         if (!landed && this.player.y >= cfg.groundY) { this.player.y = cfg.groundY; this.player.vy = 0; this.player.onGround = true; }
         else if (!landed && this.player.y < cfg.groundY) { this.player.onGround = false; }
 
-        // БЕЗШОВНИЙ АВТО-ПЕРЕХІД В ОДИН ВЕЛИКИЙ СУЦІЛЬНИЙ СВІТ (69,600px без тупиків!)
+        // БЕЗШОВНИЙ АВТО-ПЕРЕХІД (тільки у ВІДКРИТІ локації!)
         if (this.edgeTransitionCooldown > 0) this.edgeTransitionCooldown = Math.max(0, this.edgeTransitionCooldown - dt);
         if (this.edgeTransitionCooldown <= 0 && (!this.roomFade || this.roomFade.phase === 'idle') && Math.abs(this.player.y - cfg.groundY) < 60) {
           const rightDoor = (cfg.doors || []).find(d => d.x >= this.WORLD_W - 360 && !d.needKey && d.targetRoom);
           const leftDoor  = (cfg.doors || []).find(d => d.x <= 360 && !d.needKey && d.targetRoom);
           if (rightDoor && this.player.x >= this.WORLD_W - 120 && this.player.vx > 20) {
             this.edgeTransitionCooldown = 1.6;
-            this.switchRoom(rightDoor.targetRoom, rightDoor.targetX, rightDoor.targetY, false);
-            return;
+            if (this.progress.unlockedRooms.includes(rightDoor.targetRoom)) {
+              this.switchRoom(rightDoor.targetRoom, rightDoor.targetX, rightDoor.targetY, false);
+              return;
+            } else {
+              const tLoc = this.locations[rightDoor.targetRoom];
+              this.showToast(`Локація «${tLoc ? tLoc.shortName : rightDoor.targetRoom}» ще замкнена! Відкрий її на Карті!`);
+            }
           } else if (leftDoor && this.player.x <= 120 && this.player.vx < -20) {
             this.edgeTransitionCooldown = 1.6;
-            this.switchRoom(leftDoor.targetRoom, leftDoor.targetX, leftDoor.targetY, false);
-            return;
+            if (this.progress.unlockedRooms.includes(leftDoor.targetRoom)) {
+              this.switchRoom(leftDoor.targetRoom, leftDoor.targetX, leftDoor.targetY, false);
+              return;
+            } else {
+              const tLoc = this.locations[leftDoor.targetRoom];
+              this.showToast(`Локація «${tLoc ? tLoc.shortName : leftDoor.targetRoom}» ще замкнена! Відкрий її на Карті!`);
+            }
           }
         }
       }
@@ -2456,6 +2485,38 @@
               this.spawnSparkleBurst(wx, wy, '#fde047', 18);
               window.SPIRIT_MUSIC_NOTES.open();
               return;
+            }
+            if (window.SPIRIT_SCHOOL_PLUS) {
+              // 5 активних книжок у Бібліотеці / Класі Літератури (Зона 5, без жодного виділення!)
+              const libBooks = [
+                { idx: 0, x1: 9690,  x2: 9970,  y1: 995, y2: 1215 }, // Нижній стос книг біля крісла (Віршик 1)
+                { idx: 1, x1: 9605,  x2: 9875,  y1: 460, y2: 990  }, // Ліва шафа з книгами (Віршик 2)
+                { idx: 2, x1: 10420, x2: 10800, y1: 455, y2: 755  }, // Центральна шафа, верхні полиці (Віршик 3)
+                { idx: 3, x1: 10420, x2: 10800, y1: 760, y2: 1065 }, // Центральна шафа, нижні полиці (5 англ. слів #1)
+                { idx: 4, x1: 11140, x2: 11530, y1: 780, y2: 1060 }  // Відкрита книга на столі (5 англ. слів #2)
+              ];
+              for (const b of libBooks) {
+                if (wx >= b.x1 && wx <= b.x2 && wy >= b.y1 && wy <= b.y2) {
+                  this.spawnSparkleBurst(wx, wy, '#f9a8d4', 18);
+                  window.SPIRIT_SCHOOL_PLUS.openLibraryBook(b.idx);
+                  return;
+                }
+              }
+              // Сучасний Клас Математики (Зона 7): інтерактивна дошка, комп'ютери, планшети, ноутбук -> 10 логічних задачок!
+              const hitSmartboard = (wx >= 15250 && wx <= 15940 && wy >= 300 && wy <= 740);
+              const hitComputers  = (wx >= 14550 && wx <= 15430 && wy >= 630 && wy <= 1120);
+              const hitLaptopDesk = (wx >= 15980 && wx <= 16500 && wy >= 720 && wy <= 1160);
+              if (hitSmartboard || hitComputers || hitLaptopDesk) {
+                this.spawnSparkleBurst(wx, wy, '#38bdf8', 18);
+                window.SPIRIT_SCHOOL_PLUS.openLogicModal();
+                return;
+              }
+              // Клас Біології (Зона 8): рамки з метеликами на стіні -> Урок «10 найкрасивіших метеликів світу»!
+              if (wx >= 18290 && wx <= 18640 && wy >= 470 && wy <= 890) {
+                this.spawnSparkleBurst(wx, wy, '#4ade80', 18);
+                window.SPIRIT_SCHOOL_PLUS.openButterfliesModal();
+                return;
+              }
             }
           }
           // Обираємо НАЙБЛИЖЧИЙ точний об'єкт під пальцем/курсором (малий радіус — предмети не пересікаються!)

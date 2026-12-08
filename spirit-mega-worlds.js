@@ -12,7 +12,7 @@
 
 (function () {
   const ZONE_W = 2400;
-  const VER = '20261208_1';
+  const VER = '20261208_3';
 
   // --------------------------------------------------------------------------
   // 1. СПІЛЬНИЙ РУШІЙ МАЛЬОВАНИХ ІНТЕРАКТИВНИХ ПРЕДМЕТІВ ТА ПЛАВНИХ СТИКІВ
@@ -394,37 +394,56 @@
     { x1: 7200,  x2: 9600,  name: '4/8 • Їдальня та Театральна Сцена (Партитура)' },
     { x1: 9600,  x2: 12000, name: '5/8 • Клас Літератури, Поетів та Казок' },
     { x1: 12000, x2: 14400, name: '6/8 • Шкільний Спортзал та Баскетбол' },
-    { x1: 14400, x2: 16800, name: '7/8 • Клас Математики та Геометрії' },
-    { x1: 16800, x2: 19200, name: '8/8 • Клас Біології, Акваріуму та Природи' }
+    { x1: 14400, x2: 16800, name: '7/8 • Сучасний Клас Математики та Логіки' },
+    { x1: 16800, x2: 19200, name: '8/8 • Клас Біології та Урок Метеликів' }
   ];
   const SCHOOL_PLATFORMS = [
     // 2-й поверх бібліотечного балкона у school_z2_class.jpg!
     { x1: 2400 + 60, x2: 2400 + 1480, y: 540, invisible: true },
-    // Батути
+    // Батути та спортивні снаряди (гімнастичний кінь + батути-подушки!)
     { x1: 1480,  x2: 1600,  y: 1065, isTrampoline: true, style: 'cushion' },
     { x1: 5980,  x2: 6100,  y: 1065, isTrampoline: true, style: 'cushion' },
-    { x1: 12780, x2: 12920, y: 1065, isTrampoline: true, style: 'cushion' }
+    { x1: 12460, x2: 12620, y: 1065, isTrampoline: true, style: 'cushion' },
+    { x1: 12910, x2: 13130, y: 970,  invisible: true },
+    { x1: 15280, x2: 15410, y: 1065, isTrampoline: true, style: 'cushion' }
   ];
   const SCHOOL_STAIRS = [
     // Точні прямі діагональні сходи вгору-вліво у school_z2_class.jpg — вершина всередині платформи!
     { id: 'sch_st_lib', points: [{ x: 2400 + 2210, y: 1135 }, { x: 2400 + 1390, y: 540 }] }
   ];
   const SCHOOL_HAZARDS = [
-    { id: 'shz_1', type: 'boxes', x: 1120, y: 1135, w: 105, cleanable: true, label: 'Прибрати забуті коробки зі спорту (+10 монет)' },
-    { id: 'shz_2', type: 'juice', x: 5420, y: 1135, w: 96,  cleanable: true, label: 'Витерти розлиту колбу в лабораторії (+10 монет)' },
-    { id: 'shz_3', type: 'trash', x: 7860, y: 1135, w: 94,  cleanable: true, label: 'Прибрати папірці в їдальні (+10 монет)' }
+    { id: 'shz_1',     type: 'boxes', x: 1120,  y: 1135, w: 105, cleanable: true, label: 'Прибрати забуті коробки зі спорту (+10 монет)' },
+    { id: 'shz_2',     type: 'juice', x: 5420,  y: 1135, w: 96,  cleanable: true, label: 'Витерти розлиту колбу в лабораторії (+10 монет)' },
+    { id: 'shz_3',     type: 'trash', x: 7860,  y: 1135, w: 94,  cleanable: true, label: 'Прибрати папірці в їдальні (+10 монет)' },
+    { id: 'shz_lit_1', type: 'boxes', x: 10180, y: 1135, w: 98,  cleanable: true, label: 'Прибрати стос коробок із книжками (+10 монет)' },
+    { id: 'shz_gym_1', type: 'boxes', x: 12860, y: 1135, w: 102, cleanable: true, label: 'Перестрибнути або прибрати спорт-бар’єр (+10 монет)' },
+    { id: 'shz_mth_1', type: 'juice', x: 16180, y: 1135, w: 94,  cleanable: true, label: 'Витерти пролиту калюжку біля комп’ютера (+10 монет)' },
+    { id: 'shz_bio_1', type: 'trash', x: 17960, y: 1135, w: 94,  cleanable: true, label: 'Прибрати сухе листя в теплиці (+10 монет)' }
   ];
   const SCHOOL_PROPS = [
     { id: 'sp_ball_1',     type: 'ball',     x: 780,  y: 1135, label: 'Взяти шкільний м’яч (кинь у кільце!)' },
     { id: 'sp_ball_court', type: 'ball',     x: 1680, y: 1135, label: 'Взяти баскетбольний м’яч (кинь у кільце!)' },
     { id: 'sp_bell_1',     type: 'bell',     x: 1080, y: 890,  label: 'Шкільний дзвінок на урок!' },
     { id: 'sp_gift_1',     type: 'stargift', x: 2400 + 420, y: 540, label: 'Сюрприз у бібліотеці 2-го поверху' },
-    { id: 'sp_vend_1', type: 'vending',  x: 3420, y: 1135, label: 'Автомат шкільних наліпок' },
-    { id: 'sp_fnt_1',  type: 'fountain', x: 5060, y: 1135, label: 'Кришталевий фонтан науки' },
-    { id: 'sp_ball_2', type: 'ball',     x: 6620, y: 1135, label: 'Космічний м’яч-планета' },
-    { id: 'sp_bln_1',    type: 'balloons', x: 8320,  y: 950,  label: 'Святкові кульки біля сцени' },
-    { id: 'sp_ball_gym', type: 'ball',     x: 13320, y: 1135, label: 'Баскетбольний м’яч спортзалу (кинь у кільце!)' },
-    { id: 'sp_gift_bio', type: 'stargift', x: 17560, y: 1135, label: 'Ботанічний сюрприз біології' }
+    { id: 'sp_vend_1',     type: 'vending',  x: 3420, y: 1135, label: 'Автомат шкільних наліпок' },
+    { id: 'sp_fnt_1',      type: 'fountain', x: 5060, y: 1135, label: 'Кришталевий фонтан науки' },
+    { id: 'sp_ball_2',     type: 'ball',     x: 6620, y: 1135, label: 'Космічний м’яч-планета' },
+    { id: 'sp_bln_1',      type: 'balloons', x: 8320, y: 950,  label: 'Святкові кульки біля сцени' },
+    // Зона 5: Література / Бібліотека
+    { id: 'sp_bell_lit',   type: 'bell',     x: 10310, y: 910, label: 'Дзвіночок тиші в бібліотеці' },
+    { id: 'sp_gift_lit',   type: 'stargift', x: 11760, y: 1135, label: 'Казковий подарунок читачки' },
+    // Зона 6: Спортзал
+    { id: 'sp_bln_gym',    type: 'balloons', x: 12360, y: 920, label: 'Спортивні кульки чемпіонату' },
+    { id: 'sp_ball_gym',   type: 'ball',     x: 13320, y: 1135, label: 'Баскетбольний м’яч спортзалу (кинь у кільце!)' },
+    { id: 'sp_ball_gym2',  type: 'ball',     x: 13560, y: 1135, label: 'Запасний м’яч для кидків' },
+    { id: 'sp_gift_gym',   type: 'stargift', x: 14120, y: 1135, label: 'Приз Спортзалу' },
+    // Зона 7: Сучасний Клас Математики та Логіки
+    { id: 'sp_bln_math',   type: 'balloons', x: 15060, y: 900, label: 'Кульки Клубу Логіки' },
+    { id: 'sp_vend_math',  type: 'vending',  x: 16560, y: 1135, label: 'Автомат призів розумниці' },
+    // Зона 8: Клас Біології
+    { id: 'sp_gift_bio',   type: 'stargift', x: 17320, y: 1135, label: 'Ботанічний сюрприз біології' },
+    { id: 'sp_bln_bio',    type: 'balloons', x: 18240, y: 910, label: 'Кульки юної біологині' },
+    { id: 'sp_fnt_bio',    type: 'fountain', x: 18820, y: 1135, label: 'Фонтан оранжереї' }
   ];
   const SCHOOL_NPCS = [
     {
@@ -455,7 +474,7 @@
       puzzle: { q: 'Загадка Космосу: Яка планета в нашій Сонячній системі відома своїми великими кільцями?', options: ['Сатурн (Saturn)', 'Марс (Mars)', 'Меркурій'], correct: 0 },
       rewardCoins: 50, rewardXp: 65,
       dialogBefore: 'Вау, подивись на планети під стелею! Знаєш, яка планета має великі красиві кільця?',
-      dialogAfter: 'Блискуче! Попереду Шкільна Сцена з роялем і Скарбом Відмінниці!'
+      dialogAfter: 'Блискуче! Попереду Шкільна Сцена, Бібліотека, Спортзал, Логіка та Метелики!'
     },
     {
       id: 'sch_npc_4', name: 'Хлоя', role: 'Режисерка Вистави',
@@ -463,9 +482,55 @@
       x: 8540, y: 1135, patrolMin: 8220, patrolMax: 8860, speed: 62, facing: -1,
       questId: 'q_mschool_4', isPuzzle: true, enSpeak: 'Music and Piano',
       puzzle: { q: 'Музична Англійська: Як англійською називається інструмент «Піаніно / Рояль» та «Музика»?', options: ['Piano and Music', 'Chair and Door', 'Apple and Milk'], correct: 0 },
-      rewardCoins: 75, rewardXp: 90,
-      dialogBefore: 'Ура, ти дійшла до нашої Театральної Сцени! Відгадай музичну англійську загадку за кубок школи!',
-      dialogAfter: 'Браво! Відкривай Золоту Скриню Відмінниці праворуч!'
+      rewardCoins: 60, rewardXp: 80,
+      dialogBefore: 'Ура, ти дійшла до нашої Театральної Сцени! Натискай на партитуру й рояль або розгадай музичну англійську загадку!',
+      dialogAfter: 'Браво! Далі праворуч — Клас Літератури з 5 таємними книжками!'
+    },
+    // --- НОВІ ЖИВІ ПЕРСОНАЖІ В ЗОНАХ 5–8 ---
+    {
+      id: 'sch_npc_lib', name: 'Пані Ірина', role: 'Бібліотекарка',
+      sprite: 'assets/characters/char_mall_chloe.png',
+      x: 10940, y: 1135, patrolMin: 10680, patrolMax: 11140, speed: 52, facing: -1,
+      questId: 'q_mschool_lib', isPuzzle: false,
+      dialogBefore: 'Ласкаво прошу в наш Клас Літератури! Серед книжкових полиць і на столі заховані 5 чарівних активних книжок: у 3 книжках — гарні українські віршики, а у 2 — по 5 нових англійських слів! Натискай прямо по книгах на полицях та столі!',
+      dialogAfter: 'Ти справжня любителька книжок! Знайди всі 5 таємних книжок на полицях!'
+    },
+    {
+      id: 'sch_npc_coach', name: 'Фізрук Олександр', role: 'Вчитель фізкультури',
+      sprite: 'assets/characters/char_beach_lucas.png',
+      x: 13180, y: 1135, patrolMin: 13040, patrolMax: 13360, speed: 56, facing: -1,
+      openCoach: true,
+      questId: 'q_mschool_coach',
+      dialogBefore: 'Фізкульт-привіт, Даніко! Я підготував для тебе круті завдання у реальному житті: присідання, розтяжку та допомогу вдома!',
+      dialogAfter: 'Молодець, чемпіонко! Завжди можеш підійти за новим реальним завданням!'
+    },
+    {
+      id: 'sch_npc_mia', name: 'Мія', role: 'Подружка-баскетболістка',
+      sprite: 'assets/characters/friends/friend_07.png',
+      x: 12660, y: 1135, patrolMin: 12460, patrolMax: 12800, speed: 64, facing: 1,
+      questId: 'q_mschool_mia', isPuzzle: true, enSpeak: 'Jump and Run',
+      puzzle: { q: 'Спортивна Англійська: Що означають слова «Jump and Run»?', options: ['Стрибай і біжи', 'Спи і читай', 'Малюй і співай'], correct: 0 },
+      rewardCoins: 35, rewardXp: 45,
+      dialogBefore: 'Привіт, Даніко! Пострибай на батуті, перестрибни бар’єр і закинь м’яч у баскетбольне кільце! Готова до спортивної загадки?',
+      dialogAfter: 'Супер! Далі праворуч — сучасний Клас Математики з комп’ютерами й логічними задачками!'
+    },
+    {
+      id: 'sch_npc_max', name: 'Макс', role: 'Капітан Клубу Логіки',
+      sprite: 'assets/characters/friends/friend_03.png',
+      x: 15680, y: 1135, patrolMin: 15460, patrolMax: 15980, speed: 58, facing: -1,
+      openLogic: true,
+      questId: 'q_mschool_logic',
+      dialogBefore: 'Привіт у сучасному Класі Математики! Натискай на інтерактивну дошку, комп’ютери або ноутбук — я зібрав 10 крутих логічних задачок у картинках!',
+      dialogAfter: 'Круто розв’язуєш логіку! Приходь ще за новими задачками!'
+    },
+    {
+      id: 'sch_npc_bio', name: 'Вчителька Софія', role: 'Вчителька Біології',
+      sprite: 'assets/characters/char_park_sofia.png',
+      x: 17620, y: 1135, patrolMin: 17420, patrolMax: 17840, speed: 52, facing: 1,
+      openButterflies: true,
+      questId: 'q_mschool_bio',
+      dialogBefore: 'Вітаю в оранжереї Біології! На стіні праворуч висить наша колекція метеликів — натисни на неї або поговори зі мною, щоб вивчити 10 найкрасивіших метеликів світу!',
+      dialogAfter: 'Ти вже справжня знавчиня метеликів! Пройди вікторину ще раз у будь-який час!'
     }
   ];
   const SCHOOL_STATIONS = [
@@ -755,7 +820,26 @@
       rewardCoins: 55, rewardXp: 70,
       dialogBefore: 'Здоровенькі були! У цій залі зібрані портрети видатних українців і герої народних казок. Знаєш, як звався знаменитий козацький човен?',
       dialogAfter: 'Славна відповідь! Далі праворуч — затишна Зала Карпат, Петриківської печі та Золотої Скрині!'
+    },
+    {
+      id: 'ua_npc_3', name: 'Тарасик', role: 'Юний дослідник Карпат',
+      sprite: 'assets/characters/friends/friend_11.png',
+      x: 5620, y: 1135, patrolMin: 5380, patrolMax: 5920, speed: 60, facing: -1,
+      questId: 'q_mua_3', isPuzzle: true, enSpeak: 'Carpathian Mountains',
+      puzzle: { q: 'Карпатська загадка: Як називається найвища гора українських Карпат?', options: ['Говерла', 'Еверест', 'Олімп'], correct: 0 },
+      rewardCoins: 45, rewardXp: 55,
+      dialogBefore: 'Привіт у Карпатській залі! Поглянь на петриківську піч і трембіту! А ти знаєш назву найвищої гори України?',
+      dialogAfter: 'Молодець! Говерла — справжня вершина України!'
     }
+  ];
+  const UA_PROPS = [
+    { id: 'ua_bell_1', type: 'bell',     x: 1180, y: 900,  label: 'Музейний дзвіночок традицій' },
+    { id: 'ua_bln_1',  type: 'balloons', x: 2740, y: 920,  label: 'Святкові кульки Зали Героїв' },
+    { id: 'ua_gift_1', type: 'stargift', x: 4380, y: 1135, label: 'Козацький сюрприз-подарунок' },
+    { id: 'ua_bln_2',  type: 'balloons', x: 6020, y: 910,  label: 'Карпатські кульки свята' }
+  ];
+  const UA_HAZARDS = [
+    { id: 'uahz_1', type: 'boxes', x: 4060, y: 1135, w: 98, cleanable: true, label: 'Прибрати музейні ящики після виставки (+10 монет)' }
   ];
   const UA_STATIONS = [
     { id: 'ua_grand_chest', x: 6740, y: 1135, title: 'Золота Скриня України', prompt: 'Відкрити Скарб Музею України (+130 монет)', chestId: 'ch_museum_ua', bonus: 130 }
@@ -780,10 +864,10 @@
 
   window.MUSEUM_UKRAINE_DATA = {
     WORLD_W: 7200, GROUND_Y: 1135, BIOMES: UA_BIOMES, PLATFORMS: [],
-    STAIR_PATHS: [], HAZARDS: [], LEVERS: [], MOVING_NPCS: UA_NPCS,
-    SECRETS: UA_SECRETS, STATIONS: UA_STATIONS, DOORS: UA_DOORS, INTERACT_PROPS: [],
+    STAIR_PATHS: [], HAZARDS: UA_HAZARDS, LEVERS: [], MOVING_NPCS: UA_NPCS,
+    SECRETS: UA_SECRETS, STATIONS: UA_STATIONS, DOORS: UA_DOORS, INTERACT_PROPS: UA_PROPS,
     getBiomeAt: (x) => UA_BIOMES.find(b => x >= b.x1 && x < b.x2) || UA_BIOMES[UA_BIOMES.length - 1],
-    renderWorld: makeMegaRenderer(UA_ZONES, 'indoor', [], [], UA_STATIONS, 1135)
+    renderWorld: makeMegaRenderer(UA_ZONES, 'indoor', [], UA_HAZARDS, UA_STATIONS, 1135)
   };
 
   window.MEGA_CHACHI_DATA = {

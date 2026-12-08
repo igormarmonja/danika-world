@@ -10,7 +10,7 @@
 // ============================================================================
 
 (function () {
-  const HUB_SAVE_KEY = 'danika_learning_hub_done_v1';
+  const HUB_SAVE_KEY = 'danika_learning_hub_done_v2';
 
   // Векторні SVG-іконки квестових предметів та ключів (0 емоджі!)
   const ITEM_SVGS = {

@@ -4,25 +4,27 @@
 // ============================================================================
 
 (function () {
-  const REWARDS_SAVE_KEY = 'danika_real_rewards_v2';
+  const REWARDS_SAVE_KEY = 'danika_real_rewards_v3';
+  const MAX_DAILY_SCREEN_MIN = 60; // Жорсткий ліміт: не більше 1 години планшета/YouTube на день!
 
   const DEFAULT_REWARDS_STATE = {
     pin: '1234',
     difficulty: 'medium', // 'easy' | 'medium' | 'hard'
     tasksSolved: 0,       // Зірки Знань (за кожну розв’язану задачу/головоломку/англійську!)
+    dailyScreenDate: '',  // YYYY-MM-DD
+    dailyScreenMinutes: 0,// Використані хвилини планшета/YouTube сьогодні (макс 60 хв!)
     mapShards: [],        // IDs зібраних фрагментів Великої Карти Скарбів
     completedLevels: [],  // IDs пройдених рівнів
     vouchers: [],         // Отримані купони { id, title, date, redeemed }
     learningLog: [],      // [{ subject, text, time }]
     gifts: [
-      { id: 'gift_yt_30',    title: '30 хвилин перегляду YouTube',                  tasks: 5,  coins: 120, shards: 0, levels: 0 },
-      { id: 'gift_tab_30',   title: '30 хвилин гри на планшеті',                    tasks: 6,  coins: 150, shards: 0, levels: 0 },
-      { id: 'gift_icecream', title: 'Улюблене морозиво або смачний десерт',         tasks: 6,  coins: 160, shards: 1, levels: 0 },
-      { id: 'gift_screen_60',title: '60 хвилин YouTube або гри на планшеті',        tasks: 8,  coins: 220, shards: 2, levels: 0 },
-      { id: 'gift_movie',    title: 'Сімейний кіновечір із попкорном',              tasks: 10, coins: 280, shards: 3, levels: 1 },
-      { id: 'gift_squishy',  title: 'Сквиші-смаколики або Mini World сюрприз',       tasks: 14, coins: 380, shards: 5, levels: 1 },
-      { id: 'gift_remy',     title: 'Фігурка Funko POP! «Ремі з сиром»',            tasks: 18, coins: 500, shards: 8, levels: 2 },
-      { id: 'gift_dream',    title: 'Іграшка Мрії (Rainbocorns / Самокат / Ролики)',tasks: 25, coins: 800, shards: 12, levels: 3 }
+      { id: 'gift_tab_15',   title: 'Гра на планшеті (15 хвилин)',            img: 'assets/rewards/prize_tablet.jpg',   tabletMinutes: 15, tasks: 4,  coins: 100, shards: 0, levels: 0 },
+      { id: 'gift_yt_15',    title: 'Перегляд YouTube (15 хвилин)',           img: 'assets/rewards/prize_youtube.jpg',  tabletMinutes: 15, tasks: 4,  coins: 100, shards: 0, levels: 0 },
+      { id: 'gift_tab_30',   title: 'Гра на планшеті (30 хвилин)',            img: 'assets/rewards/prize_tablet.jpg',   tabletMinutes: 30, tasks: 8,  coins: 190, shards: 1, levels: 0 },
+      { id: 'gift_icecream', title: 'Улюблене морозиво або смачний десерт',   img: 'assets/rewards/prize_icecream.jpg', tabletMinutes: 0,  tasks: 6,  coins: 150, shards: 1, levels: 0 },
+      { id: 'gift_wish',     title: 'Маленьке бажання Даніки',                img: 'assets/rewards/prize_wish.jpg',     tabletMinutes: 0,  tasks: 8,  coins: 210, shards: 2, levels: 0 },
+      { id: 'gift_movie',    title: 'Сімейний кіновечір із попкорном',        img: 'assets/rewards/prize_movie.jpg',    tabletMinutes: 0,  tasks: 10, coins: 260, shards: 2, levels: 1 },
+      { id: 'gift_squishy',  title: 'Сквиші-смаколики або Іграшка-Сюрприз',   img: 'assets/rewards/prize_toy.jpg',      tabletMinutes: 0,  tasks: 14, coins: 360, shards: 4, levels: 1 }
     ]
   };
 
@@ -199,11 +201,28 @@
       return (window.roblox3D && window.roblox3D.progress) ? (window.roblox3D.progress.coins || 0) : 0;
     }
 
+    getTodayKey() {
+      const d = new Date();
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    getUsedScreenMinutesToday() {
+      const today = this.getTodayKey();
+      if (this.data.dailyScreenDate !== today) {
+        this.data.dailyScreenDate = today;
+        this.data.dailyScreenMinutes = 0;
+        this.save();
+      }
+      return this.data.dailyScreenMinutes || 0;
+    }
+
     renderGiftsTab(body) {
       const coins = this.getCoins();
       const tasks = this.data.tasksSolved || 0;
       const shards = this.getShardCount();
       const lvls = this.data.completedLevels.length;
+      const usedMin = this.getUsedScreenMinutesToday();
+      const leftMin = Math.max(0, MAX_DAILY_SCREEN_MIN - usedMin);
 
       let mapCells = '';
       for (let i = 1; i <= 16; i++) {
@@ -212,34 +231,43 @@
       }
 
       body.innerHTML = `
-        <div style="font-size:0.84rem; color:#7dd3fc; font-weight:800; margin-bottom:8px;">
-          Зірок Знань (завдань): <b style="color:#fde047;">${tasks}</b> • Карта Скарбів: ${shards}/16 • Монет: ${coins}
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; font-size:0.84rem; color:#7dd3fc; font-weight:800; margin-bottom:8px;">
+          <span>Зірок Знань: <b style="color:#fde047;">${tasks}</b> • Карта: ${shards}/16 • Монет: ${coins}</span>
+          <span style="padding:4px 10px; border-radius:10px; background:rgba(56,189,248,0.16); border:1px solid rgba(125,211,252,0.4); color:${leftMin > 0 ? '#bae6fd' : '#fda4af'};">
+            Планшет / YouTube сьогодні: <b>${usedMin} / ${MAX_DAILY_SCREEN_MIN} хв</b>
+          </span>
         </div>
         <div class="sp-map-board"><div class="sp-map-grid">${mapCells}</div></div>
-        <div style="font-size:0.81rem; color:#cbd5e1; margin-bottom:10px;">
-          Монети витрачай у Гардеробі на одяг, а розв’язуючи навчальні задачі та головоломки (5–8 штук) — відкривай справжні подарунки від тата й мами!
+        <div style="font-size:0.8rem; color:#cbd5e1; margin-bottom:10px;">
+          За кожну розв’язану задачу, загадку, віршик або англійські слова ти отримуєш Зірку Знань. За сьогодні можна отримати до 60 хв гри на планшеті або інші класні подарунки!
         </div>
         ${this.data.gifts.map(g => {
-          const reqTasks = g.tasks || 5;
+          const reqTasks = g.tasks || 4;
           const okTasks = tasks >= reqTasks;
           const okCoins = coins >= g.coins;
           const okShards = shards >= (g.shards || 0);
           const okLvls = lvls >= (g.levels || 0);
-          const canClaim = okTasks && okCoins && okShards && okLvls;
+          const screenMin = g.tabletMinutes || 0;
+          const overDailyLimit = screenMin > 0 && (usedMin + screenMin > MAX_DAILY_SCREEN_MIN);
+          const canClaim = !overDailyLimit && okTasks && okCoins && okShards && okLvls;
           return `
-            <div class="sp-gift-row ${canClaim ? 'ready' : ''}">
-              <div>
-                <div style="font-weight:900; font-size:0.94rem; color:#fef9c3;">${g.title}</div>
-                <div style="font-size:0.78rem; color:#cbd5e1; margin-top:3px;">
-                  Завдання: <b style="color:${okTasks ? '#4ade80' : '#fda4af'}">${tasks}/${reqTasks}</b> •
-                  Монети: <b style="color:${okCoins ? '#4ade80' : '#fda4af'}">${coins}/${g.coins}</b>
-                  ${(g.shards || 0) > 0 ? `• Карта: <b style="color:${okShards ? '#4ade80' : '#fda4af'}">${shards}/${g.shards}</b>` : ''}
-                  ${(g.levels || 0) > 0 ? `• Рівні: <b style="color:${okLvls ? '#4ade80' : '#fda4af'}">${lvls}/${g.levels}</b>` : ''}
+            <div class="sp-gift-row ${canClaim ? 'ready' : ''}" style="gap:12px;">
+              <div style="display:flex; align-items:center; gap:12px; min-width:0; flex:1;">
+                ${g.img ? `<img src="${g.img}?v=20261208_3" alt="${g.title}" style="width:62px; height:62px; border-radius:14px; object-fit:cover; flex-shrink:0; border:1.5px solid rgba(255,255,255,0.28); box-shadow:0 4px 12px rgba(0,0,0,0.35);">` : ''}
+                <div style="min-width:0;">
+                  <div style="font-weight:900; font-size:0.94rem; color:#fef9c3;">${g.title}</div>
+                  <div style="font-size:0.77rem; color:#cbd5e1; margin-top:3px;">
+                    Завдання: <b style="color:${okTasks ? '#4ade80' : '#fda4af'}">${tasks}/${reqTasks}</b> •
+                    Монети: <b style="color:${okCoins ? '#4ade80' : '#fda4af'}">${coins}/${g.coins}</b>
+                    ${(g.shards || 0) > 0 ? `• Карта: <b style="color:${okShards ? '#4ade80' : '#fda4af'}">${shards}/${g.shards}</b>` : ''}
+                    ${(g.levels || 0) > 0 ? `• Рівні: <b style="color:${okLvls ? '#4ade80' : '#fda4af'}">${lvls}/${g.levels}</b>` : ''}
+                  </div>
+                  ${overDailyLimit ? `<div style="font-size:0.72rem; color:#fda4af; font-weight:800; margin-top:3px;">Денний ліміт 60 хв на сьогодні вже досягнуто!</div>` : ''}
                 </div>
               </div>
               <button class="sp-rw-tab ${canClaim ? 'active' : ''}" ${canClaim ? '' : 'disabled style="opacity:0.45;cursor:not-allowed;"'}
                       onclick="window.SPIRIT_REWARDS.claimGift('${g.id}')">
-                ${canClaim ? 'Отримати Купон!' : 'Ще збираю'}
+                ${overDailyLimit ? 'Ліміт 60 хв' : (canClaim ? 'Отримати!' : 'Ще збираю')}
               </button>
             </div>
           `;
@@ -252,10 +280,17 @@
       if (!g || !window.roblox3D) return;
       const coins = this.getCoins();
       const tasks = this.data.tasksSolved || 0;
-      const reqTasks = g.tasks || 5;
+      const reqTasks = g.tasks || 4;
+      const usedMin = this.getUsedScreenMinutesToday();
+      const screenMin = g.tabletMinutes || 0;
+      if (screenMin > 0 && (usedMin + screenMin > MAX_DAILY_SCREEN_MIN)) return;
       if (tasks < reqTasks || coins < g.coins || this.getShardCount() < (g.shards || 0) || this.data.completedLevels.length < (g.levels || 0)) return;
       window.roblox3D.progress.coins -= g.coins;
       this.data.tasksSolved = Math.max(0, tasks - reqTasks);
+      if (screenMin > 0) {
+        this.data.dailyScreenDate = this.getTodayKey();
+        this.data.dailyScreenMinutes = usedMin + screenMin;
+      }
       window.roblox3D.saveProgress();
       window.roblox3D.syncHUD();
       const now = new Date();
