@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261208_7';
+  const ASSET_VER = '20261214_1';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -36,10 +36,13 @@
 
       this.player = {
         x: 920, y: 1135, vx: 0, vy: 0, facing: 1, onGround: true,
+        jumpsLeft: 2, coyoteTimer: 0,
         walkTimer: 0, actionTimer: 0,
         outfitId: this.progress.activeOutfit || 'gandia_polo',
         stairClimb: null, navTarget: null
       };
+      this.shake = { mag: 0, timer: 0 };
+      this.coinCombo = { count: 0, timer: 0 };
 
       this.bruno = {
         x: 780, y: 1135, facing: 1,
@@ -786,6 +789,7 @@
         const titleEl = document.getElementById('sp-room-title');
         if (titleEl) titleEl.textContent = cfg.name;
         this.seedCoins(cfg);
+        if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.initForRoom(cfg.id);
         this.updateQuestBanner();
         this.saveProgress();
       };
@@ -1570,9 +1574,40 @@
       this.saveProgress(); this.syncHUD(); this.openWardrobeModal();
     }
 
+    triggerShake(mag = 8, dur = 0.2) {
+      this.shake.mag = Math.max(this.shake.mag, mag);
+      this.shake.timer = Math.max(this.shake.timer, dur);
+    }
+
+    collectCoinWithCombo(x, y, baseAmount = 5, customLabel = null) {
+      if (this.coinCombo.timer > 0) this.coinCombo.count++;
+      else this.coinCombo.count = 1;
+      this.coinCombo.timer = 2.4;
+      const bonus = this.coinCombo.count >= 5 ? 5 : (this.coinCombo.count >= 3 ? 2 : 0);
+      const total = baseAmount + bonus;
+      this.awardCoins(total);
+      this.spawnSparkleBurst(x, y, this.coinCombo.count >= 3 ? '#38bdf8' : '#fde047', 10);
+      const lbl = customLabel || (this.coinCombo.count >= 2 ? `+${total} монет (Комбо x${this.coinCombo.count}!)` : `+${total} монет`);
+      this.addFloatingText(x, y - 34, lbl, this.coinCombo.count >= 3 ? '#7dd3fc' : '#fde047');
+      if (window.soundFX && window.soundFX.playSparkle) window.soundFX.playSparkle();
+    }
+
     jump() {
       if (this.player.stairClimb || this.atlasMode) return;
-      if (this.player.onGround) { this.player.vy = -940; this.player.onGround = false; if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop(); }
+      if (this.player.onGround || this.player.coyoteTimer > 0) {
+        this.player.vy = -960;
+        this.player.onGround = false;
+        this.player.coyoteTimer = 0;
+        this.player.jumpsLeft = 1;
+        this.spawnSparkleBurst(this.player.x, this.player.y - 6, 'rgba(255,251,235,0.85)', 8);
+        if (window.soundFX && window.soundFX.playPop) window.soundFX.playPop();
+      } else if (this.player.jumpsLeft > 0) {
+        this.player.vy = -840;
+        this.player.jumpsLeft = 0;
+        this.spawnSparkleBurst(this.player.x, this.player.y - 12, '#38bdf8', 16);
+        this.addFloatingText(this.player.x, this.player.y - 140, 'Подвійний стрибок!', '#7dd3fc');
+        if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
+      }
     }
 
     useOrMagic() {
@@ -1619,7 +1654,8 @@
           (window.SPIRIT_EXHIBITS && window.SPIRIT_EXHIBITS.isOpen) ||
           (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.isOpen) ||
           (window.SPIRIT_SCHOOL_PLUS && window.SPIRIT_SCHOOL_PLUS.isOpen) ||
-          (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isOpen)
+          (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isOpen) ||
+          (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.isModalOpen)
         );
         if (!modalPaused) {
           this.update(dt);
@@ -1727,12 +1763,21 @@
           ? (cfg.platforms || []).find(p => !p.isTrampoline && Math.abs(this.player.y - p.y) < 16 && this.player.x >= p.x1 - 10 && this.player.x <= p.x2 + 10)
           : null;
 
-        this.player.vx = moveX * 420;
-        if (Math.abs(moveX) > 0.1) { this.player.facing = moveX > 0 ? 1 : -1; this.player.walkTimer += dt * 11.5; }
+        if (this.shake.timer > 0) this.shake.timer = Math.max(0, this.shake.timer - dt);
+        if (this.coinCombo.timer > 0) this.coinCombo.timer = Math.max(0, this.coinCombo.timer - dt);
+
+        const isTurbo = Boolean(window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.boostTimer > 0);
+        const runSpd = isTurbo ? 760 : 475;
+        this.player.vx = moveX * runSpd;
+        if (Math.abs(moveX) > 0.1) { this.player.facing = moveX > 0 ? 1 : -1; this.player.walkTimer += dt * (isTurbo ? 16.5 : 12.2); }
         else this.player.walkTimer = 0;
         if (this.player.actionTimer > 0) this.player.actionTimer = Math.max(0, this.player.actionTimer - dt);
 
         const prevY = this.player.y;
+        const wasOnGround = this.player.onGround;
+        if (wasOnGround) { this.player.coyoteTimer = 0.13; this.player.jumpsLeft = 2; }
+        else if (this.player.coyoteTimer > 0) this.player.coyoteTimer = Math.max(0, this.player.coyoteTimer - dt);
+
         let nextX = Math.max(95, Math.min(this.WORLD_W - 95, this.player.x + this.player.vx * dt));
         if (standingPlat && moveY <= 0.55) {
           const safeMin = standingPlat.x1 + 22;
@@ -1744,18 +1789,32 @@
 
         let landed = false;
         const dropThrough = moveY > 0.65 && !nearStair;
+        const dynPlats = (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.getDynamicPlatforms) ? window.SPIRIT_ARCADE.getDynamicPlatforms() : [];
+        const allPlats = (cfg.platforms || []).concat(dynPlats);
         if (!dropThrough && this.player.vy >= 0) {
-          for (const p of (cfg.platforms || [])) {
-            if (this.player.x >= p.x1 && this.player.x <= p.x2 && prevY <= p.y + 24 && this.player.y >= p.y) {
+          for (const p of allPlats) {
+            if (this.player.x >= p.x1 && this.player.x <= p.x2 && prevY <= p.y + 28 && this.player.y >= p.y) {
               this.player.y = p.y;
-              if (p.isTrampoline) { this.player.vy = -1260; this.player.onGround = false; }
-              else { this.player.vy = 0; this.player.onGround = true; }
+              if (p.isTrampoline) {
+                this.player.vy = -1280; this.player.onGround = false; this.player.jumpsLeft = 1;
+                this.triggerShake(6, 0.16);
+                this.spawnSparkleBurst(this.player.x, this.player.y, '#fde047', 14);
+                if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
+              } else {
+                this.player.vy = 0; this.player.onGround = true; this.player.jumpsLeft = 2;
+              }
               landed = true; break;
             }
           }
         }
-        if (!landed && this.player.y >= cfg.groundY) { this.player.y = cfg.groundY; this.player.vy = 0; this.player.onGround = true; }
-        else if (!landed && this.player.y < cfg.groundY) { this.player.onGround = false; }
+        if (!landed && this.player.y >= cfg.groundY) {
+          this.player.y = cfg.groundY; this.player.vy = 0; this.player.onGround = true; this.player.jumpsLeft = 2;
+        } else if (!landed && this.player.y < cfg.groundY) {
+          this.player.onGround = false;
+        }
+        if (!wasOnGround && this.player.onGround) {
+          this.spawnSparkleBurst(this.player.x, this.player.y - 4, 'rgba(255,251,235,0.75)', 6);
+        }
 
         // БЕЗШОВНИЙ АВТО-ПЕРЕХІД (тільки у ВІДКРИТІ локації!)
         if (this.edgeTransitionCooldown > 0) this.edgeTransitionCooldown = Math.max(0, this.edgeTransitionCooldown - dt);
@@ -1812,9 +1871,8 @@
           if (c.y >= cfg.groundY - 25) { c.y = cfg.groundY - 25; c.vy = -c.vy * 0.35; c.vx *= 0.6; if (Math.abs(c.vy) < 60) c.grounded = true; }
         }
         if (Math.hypot(c.x - this.player.x, c.y - (this.player.y - 95)) < 115) {
-          this.droppedCoins.splice(i, 1); this.awardCoins(5);
-          this.spawnSparkleBurst(c.x, c.y, '#fde047', 8);
-          this.addFloatingText(c.x, c.y - 30, '+5 монет', '#fde047');
+          this.droppedCoins.splice(i, 1);
+          this.collectCoinWithCombo(c.x, c.y, 5);
         }
       }
       for (let i = this.particles.length - 1; i >= 0; i--) {
@@ -1925,6 +1983,8 @@
                 if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
                 this.addFloatingText(hoop.x, hoop.y - 60, `СВІШ! ГОЛ №${this.basketsScored}! +25 монет`, '#fde047');
                 this.commandBrunoTrick('Гав-гав! Влучний кидок, Даніко!');
+                this.triggerShake(8, 0.2);
+                if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.onBasketScored();
                 if (this.basketsScored % 3 === 0) {
                   this.awardCoins(50);
                   this.showToast(`Чемпіонка Баскетболу (${this.basketsScored} голів)! Бонус +50 монет!`);
@@ -2019,6 +2079,8 @@
         const el = document.getElementById(btnId);
         if (el) el.style.display = (btnId === chosenId) ? 'flex' : 'none';
       });
+
+      if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.update(dt, this);
     }
 
     // ------------------------------------------------------------------------
@@ -2044,8 +2106,10 @@
       const offsetY = Math.max(0, (sh - WORLD_H * scale) * 0.5);
       this._renderTransform = { scale, offsetX, offsetY, camX: this.camera.x, camY: this.camera.y };
 
+      const shakeX = this.shake.timer > 0 ? (Math.random() - 0.5) * 2 * this.shake.mag : 0;
+      const shakeY = this.shake.timer > 0 ? (Math.random() - 0.5) * 2 * this.shake.mag : 0;
       ctx.save();
-      ctx.translate(offsetX, offsetY);
+      ctx.translate(offsetX + shakeX, offsetY + shakeY);
       ctx.scale(scale, scale);
       ctx.translate(-this.camera.x, -this.camera.y);
 
@@ -2078,6 +2142,7 @@
       });
       this.renderBrunoAnimated(ctx);
       this.renderDanikaAnimated(ctx);
+      if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.renderWorldOverlay(ctx, this, this.camera.x, viewW);
       this.renderBasketballOverlay(ctx);
       this.renderParticlesAndTexts(ctx);
       ctx.restore();
@@ -2600,6 +2665,10 @@
               this.shootHeldBall(wx, wy);
               return;
             }
+          }
+          // Прапорці Змагань та Бос Школи Квіз-3000
+          if (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.handlePointerClick(wx, wy)) {
+            return;
           }
           // Інтерактивні об'єкти на намальованому фоні Школи (0 рамок і підсвіток — 100% природна взаємодія!):
           if (this.currentRoom === 'mega_school') {
