@@ -30,7 +30,9 @@
     rainbow_token:    `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="12" fill="#f472b6" stroke="#fde047" stroke-width="2.6"/><path d="M18 10l2.2 4.8 5.2.6-3.8 3.6 1 5.2L18 21.6l-4.6 2.6 1-5.2-3.8-3.6 5.2-.6z" fill="#fef08a"/></svg>`,
     key_chachi_vip:   `<svg viewBox="0 0 36 36" fill="none"><circle cx="12" cy="18" r="6.5" fill="#f472b6" stroke="#fce7f3" stroke-width="2"/><path d="M18.5 18H31M25 18v5M29 18v4" stroke="#f9a8d4" stroke-width="3" stroke-linecap="round"/></svg>`,
     golden_wheat:     `<svg viewBox="0 0 36 36" fill="none"><path d="M18 31V7" stroke="#eab308" stroke-width="2.5" stroke-linecap="round"/><ellipse cx="14" cy="12" rx="3" ry="5" transform="rotate(-25 14 12)" fill="#fde047"/><ellipse cx="22" cy="12" rx="3" ry="5" transform="rotate(25 22 12)" fill="#fde047"/><ellipse cx="14" cy="20" rx="3" ry="5" transform="rotate(-25 14 20)" fill="#facc15"/><ellipse cx="22" cy="20" rx="3" ry="5" transform="rotate(25 22 20)" fill="#facc15"/></svg>`,
-    key_ukraine_vault:`<svg viewBox="0 0 36 36" fill="none"><circle cx="12" cy="18" r="6.5" fill="#0057b7" stroke="#ffd700" stroke-width="2.5"/><path d="M18.5 18H31M25 18v5M29 18v4" stroke="#ffd700" stroke-width="3" stroke-linecap="round"/></svg>`
+    key_ukraine_vault:`<svg viewBox="0 0 36 36" fill="none"><circle cx="12" cy="18" r="6.5" fill="#0057b7" stroke="#ffd700" stroke-width="2.5"/><path d="M18.5 18H31M25 18v5M29 18v4" stroke="#ffd700" stroke-width="3" stroke-linecap="round"/></svg>`,
+    thunder_stone:    `<svg viewBox="0 0 36 36" fill="none"><polygon points="18,3 28,12 24,31 12,31 8,12" fill="#fde047" stroke="#b45309" stroke-width="2"/><path d="M19.5 10L13.5 19h5l-2 8 6.5-10h-5l1.5-7z" fill="#f59e0b" stroke="#78350f" stroke-width="1.2" stroke-linejoin="round"/></svg>`,
+    key_poke_arena:   `<svg viewBox="0 0 36 36" fill="none"><circle cx="18" cy="18" r="12" fill="#f59e0b" stroke="#fef3c7" stroke-width="2.2"/><path d="M7 18h22" stroke="#78350f" stroke-width="2.4"/><circle cx="18" cy="18" r="4.2" fill="#fef08a" stroke="#78350f" stroke-width="2"/></svg>`
   };
 
   function stripEmoji(str) {

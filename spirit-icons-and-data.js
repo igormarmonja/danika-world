@@ -50,7 +50,9 @@
     rainbow_token:     { id: 'rainbow_token',     name: 'Веселковий Жетон',        icon: 'star',    color: '#f472b6', hint: 'Віднеси Ніколь у Чачі Пірулі в обмін на ключ!' },
     key_chachi_vip:    { id: 'key_chachi_vip',    name: 'VIP-Ключ Святкової Сцени',icon: 'key',     color: '#f472b6', hint: 'Відмикає Таємну Ложу Сюрпризів у Чачі Пірулі!' },
     golden_wheat:      { id: 'golden_wheat',      name: 'Золотий Колосок Пшениці', icon: 'sparkle', color: '#fde047', hint: 'Віднеси Пані Олені у Залі 1 Музею України!' },
-    key_ukraine_vault: { id: 'key_ukraine_vault', name: 'Ключ Скарбниці України',  icon: 'key',     color: '#ffd700', hint: 'Відмикає Таємний Портал Карпат у Бутік Скарбів!' }
+    key_ukraine_vault: { id: 'key_ukraine_vault', name: 'Ключ Скарбниці України',  icon: 'key',     color: '#ffd700', hint: 'Відмикає Таємний Портал Карпат у Бутік Скарбів!' },
+    thunder_stone:     { id: 'thunder_stone',     name: 'Громовий Камінь Еволюції',icon: 'sparkle', color: '#fde047', hint: 'Віднеси Професору Оуку в Поке-Лабораторії (Зона 1)!' },
+    key_poke_arena:    { id: 'key_poke_arena',    name: 'Золотий Значок Поке-Ліги',icon: 'key',     color: '#f59e0b', hint: 'Відмикає Таємний Портал Чемпіонів на Поке-Арені (Зона 4)!' }
   };
 
   // 3. СПРАВЖНІ ДВОПОВЕРХОВІ SPIRITFARER-СВІТИ З ДВЕРИМА, СХОДАМИ, ЖИВИМИ NPC, КЛЮЧАМИ ТА СХОВАНКАМИ!
@@ -266,6 +268,20 @@
         isMegaPark: true, megaDataKey: 'MUSEUM_UKRAINE_DATA', worldW: m.WORLD_W,
         unlockedByDefault: true, unlockReq: null, mapNode: { x: 40, y: 18 },
         bgSrc: 'assets/characters/pixar/ukraine_z1_traditions.jpg',
+        groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
+        hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
+        secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
+      };
+    })(),
+
+    mega_pokemon: (function () {
+      const m = window.MEGA_POKEMON_DATA;
+      if (!m) return null;
+      return {
+        id: 'mega_pokemon', name: 'Світ Покемонів: Поке-Долина та Арена Чемпіонів', shortName: 'Світ Покемонів',
+        isMegaPark: true, megaDataKey: 'MEGA_POKEMON_DATA', worldW: m.WORLD_W,
+        unlockedByDefault: true, unlockReq: null, mapNode: { x: 15, y: 76 },
+        bgSrc: 'assets/pokemon/pokemon_z1_lab.jpg',
         groundY: m.GROUND_Y, platforms: m.PLATFORMS, stairPaths: m.STAIR_PATHS,
         hazards: m.HAZARDS, levers: m.LEVERS, npcs: m.MOVING_NPCS,
         secrets: m.SECRETS, stations: m.STATIONS, doors: m.DOORS, interactProps: m.INTERACT_PROPS
@@ -498,6 +514,9 @@
   // 4. ГРАФ ДОРІЖОК НА КАРТІ ГАНДІЇ
   window.SPIRIT_MAP_EDGES = [
     ['villa', 'mega_school'],
+    ['villa', 'mega_pokemon'],
+    ['mega_pokemon', 'mega_school'],
+    ['mega_pokemon', 'mercadona'],
     ['villa', 'mercadona'],
     ['villa', 'beach'],
     ['mega_school', 'academy'],
@@ -531,6 +550,9 @@
     { id: 'q_mschool_4', room: 'mega_school', title: 'Мега-Школа: Музична загадка Хлої на Театральній Сцені', coins: 75, xp: 90 },
     { id: 'q_mua_1', room: 'museum_ukraine', title: 'Музей України: Загадка Пані Олени про Золотий Тризуб', coins: 45, xp: 55 },
     { id: 'q_mua_2', room: 'museum_ukraine', title: 'Музей України: Історія Козака Матео про козацьку Чайку', coins: 55, xp: 70 },
+    { id: 'q_mpoke_1', room: 'mega_pokemon', title: 'Світ Покемонів: Знайди Громовий Камінь Еволюції для Професора Оука', coins: 55, xp: 65 },
+    { id: 'q_mpoke_2', room: 'mega_pokemon', title: 'Світ Покемонів: Англійський девіз Тренерки Місті на будиночку на дереві', coins: 45, xp: 55 },
+    { id: 'q_mpoke_3', room: 'mega_pokemon', title: 'Світ Покемонів: Загадка Тренера Еша перед Сонячною Поке-Ареною', coins: 50, xp: 60 },
     { id: 'q_mchachi_1', room: 'mega_chachi', title: 'Чачі Пірулі: Веселкова англійська Ніколь біля басейну кульок', coins: 40, xp: 50 },
     { id: 'q_mchachi_2', room: 'mega_chachi', title: 'Чачі Пірулі: Загадка Лео на 2-му поверсі Форту', coins: 50, xp: 60 },
     { id: 'q_mchachi_3', room: 'mega_chachi', title: 'Чачі Пірулі: Святкова загадка Ніко біля гірок', coins: 75, xp: 90 },

@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261214_2';
+  const ASSET_VER = '20261216_1';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -110,7 +110,7 @@
         coins: 0,
         xp: 0,
         level: 1,
-        unlockedRooms: ['mega_school', 'museum_ukraine', 'villa'],
+        unlockedRooms: ['mega_school', 'museum_ukraine', 'villa', 'mega_pokemon'],
         unlockedOutfits: ['gandia_polo'],
         unlockedBrunoSkins: ['custom_bruno'],
         completedQuests: [],
@@ -513,6 +513,9 @@
           <button class="sp-menu-item" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.openWardrobeModal()">
             ${this.icon('hanger', 18)}<span>Гардероб Даніки та Бруно</span>
           </button>
+          <button class="sp-menu-item" onclick="window.roblox3D.toggleQuickMenu(false); window.SPIRIT_POKEMON && window.SPIRIT_POKEMON.openPokedex()">
+            ${this.icon('sparkle', 18)}<span>Покедекс (Мої Покемони)</span>
+          </button>
           <button class="sp-menu-item" onclick="window.roblox3D.toggleQuickMenu(false); window.roblox3D.openQuestLog()">
             ${this.icon('scroll', 18)}<span>Журнал Завдань (<span id="sp-quests-count">0</span>)</span>
           </button>
@@ -790,6 +793,7 @@
         if (titleEl) titleEl.textContent = cfg.name;
         this.seedCoins(cfg);
         if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.initForRoom(cfg.id);
+        if (window.SPIRIT_POKEMON) window.SPIRIT_POKEMON.initForRoom(cfg.id);
         this.updateQuestBanner();
         this.saveProgress();
       };
@@ -975,6 +979,9 @@
       } else if (npc.openButterflies && window.SPIRIT_SCHOOL_PLUS) {
         txt.textContent = npc.dialogBefore;
         act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog(); window.SPIRIT_SCHOOL_PLUS.openButterfliesModal()">Почати Урок Метеликів!</button>`;
+      } else if (npc.openPokedex && window.SPIRIT_POKEMON) {
+        txt.textContent = npc.dialogBefore;
+        act.innerHTML = `<button class="sp-glass-pill sp-glass-btn sp-glass-accent" onclick="window.roblox3D.closeDialog(); window.SPIRIT_POKEMON.openPokedex()">Відкрити Покедекс!</button>`;
       } else if (done) {
         txt.textContent = npc.dialogAfter;
         act.innerHTML = `<button class="sp-glass-pill sp-glass-btn" onclick="window.roblox3D.closeDialog()">Дякую!</button>`;
@@ -1655,7 +1662,8 @@
           (window.SPIRIT_LEARNING_HUB && window.SPIRIT_LEARNING_HUB.isOpen) ||
           (window.SPIRIT_SCHOOL_PLUS && window.SPIRIT_SCHOOL_PLUS.isOpen) ||
           (window.SPIRIT_GUARD && window.SPIRIT_GUARD.isOpen) ||
-          (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.isModalOpen)
+          (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.isModalOpen) ||
+          (window.SPIRIT_POKEMON && window.SPIRIT_POKEMON.isModalOpen)
         );
         if (!modalPaused) {
           this.update(dt);
@@ -1766,7 +1774,10 @@
         if (this.shake.timer > 0) this.shake.timer = Math.max(0, this.shake.timer - dt);
         if (this.coinCombo.timer > 0) this.coinCombo.timer = Math.max(0, this.coinCombo.timer - dt);
 
-        const isTurbo = Boolean(window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.boostTimer > 0);
+        const isTurbo = Boolean(
+          (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.boostTimer > 0) ||
+          (window.SPIRIT_POKEMON && window.SPIRIT_POKEMON.boostTimer > 0)
+        );
         const runSpd = isTurbo ? 760 : 475;
         this.player.vx = moveX * runSpd;
         if (Math.abs(moveX) > 0.1) { this.player.facing = moveX > 0 ? 1 : -1; this.player.walkTimer += dt * (isTurbo ? 16.5 : 12.2); }
@@ -1789,7 +1800,8 @@
 
         let landed = false;
         const dropThrough = moveY > 0.65 && !nearStair;
-        const dynPlats = (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.getDynamicPlatforms) ? window.SPIRIT_ARCADE.getDynamicPlatforms() : [];
+        const dynPlats = ((window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.getDynamicPlatforms) ? window.SPIRIT_ARCADE.getDynamicPlatforms() : [])
+          .concat((window.SPIRIT_POKEMON && window.SPIRIT_POKEMON.getDynamicPlatforms) ? window.SPIRIT_POKEMON.getDynamicPlatforms() : []);
         const allPlats = (cfg.platforms || []).concat(dynPlats);
         if (!dropThrough && this.player.vy >= 0) {
           for (const p of allPlats) {
@@ -2081,6 +2093,7 @@
       });
 
       if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.update(dt, this);
+      if (window.SPIRIT_POKEMON) window.SPIRIT_POKEMON.update(dt, this);
     }
 
     // ------------------------------------------------------------------------
@@ -2143,6 +2156,7 @@
       this.renderBrunoAnimated(ctx);
       this.renderDanikaAnimated(ctx);
       if (window.SPIRIT_ARCADE) window.SPIRIT_ARCADE.renderWorldOverlay(ctx, this, this.camera.x, viewW);
+      if (window.SPIRIT_POKEMON) window.SPIRIT_POKEMON.renderOverlay(ctx, this, this.camera.x, viewW);
       this.renderBasketballOverlay(ctx);
       this.renderParticlesAndTexts(ctx);
       ctx.restore();
@@ -2666,8 +2680,11 @@
               return;
             }
           }
-          // Прапорці Змагань та Бос Школи Квіз-3000
+          // Прапорці Змагань, Бос Школи Квіз-3000 та Світ Покемонів
           if (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.handlePointerClick(wx, wy)) {
+            return;
+          }
+          if (window.SPIRIT_POKEMON && window.SPIRIT_POKEMON.handlePointerClick(wx, wy)) {
             return;
           }
           // Інтерактивні об'єкти на намальованому фоні Школи (0 рамок і підсвіток — 100% природна взаємодія!):
