@@ -8,7 +8,7 @@
 
 (function () {
   const SAVE_KEY = 'danika_spirit_world_v10';
-  const ASSET_VER = '20261216_1';
+  const ASSET_VER = '20261217_1';
   const WORLD_H = 1350;
 
   class DanikaSpiritWorld2D {
@@ -1158,8 +1158,8 @@
         this.progress.unlockedRooms.push(door.unlockRoomOnOpen);
         this.saveProgress();
       }
-      if (door.targetRoom && !this.progress.unlockedRooms.includes(door.targetRoom)) {
-        const tLoc = this.locations[door.targetRoom];
+      const tLoc = door.targetRoom ? this.locations[door.targetRoom] : null;
+      if (door.targetRoom && !(tLoc && tLoc.isSubRoom) && !this.progress.unlockedRooms.includes(door.targetRoom)) {
         this.showToast(`Локація «${tLoc ? tLoc.shortName : door.targetRoom}» ще замкнена! Відкрий її на Карті, проходячи гру!`);
         if (window.soundFX && window.soundFX.playClick) window.soundFX.playClick();
         return;
@@ -1232,6 +1232,7 @@
       const ny = ((clientY - rect.top) / rect.height) * 100;
       let hit = null, bestD = 8;
       Object.values(this.locations).forEach(loc => {
+        if (!loc || loc.isSubRoom || !loc.mapNode) return;
         const d = Math.hypot(nx - loc.mapNode.x, ny - loc.mapNode.y);
         if (d < bestD) { bestD = d; hit = loc; }
       });
@@ -1248,8 +1249,9 @@
         if (unlockBtn) { unlockBtn.style.display = canOpen ? 'inline-flex' : 'none'; unlockBtn.textContent = `Відкрити (${req.coins} монет)`; }
         return;
       }
-      if (hit.id === this.currentRoom) { this.toggleAtlasMap(false); return; }
-      const pathIds = this.findRoadPath(this.currentRoom, hit.id);
+      const curAtlasId = (this.locations[this.currentRoom] && this.locations[this.currentRoom].parentRoom) || this.currentRoom;
+      if (hit.id === curAtlasId && this.currentRoom === hit.id) { this.toggleAtlasMap(false); return; }
+      const pathIds = this.findRoadPath(curAtlasId, hit.id);
       this.atlasWalk = { pathIds, segIdx: 0, t: 0, targetRoomId: hit.id, walkTimer: 0 };
       if (msg) msg.textContent = `Даніка та Бруно крокують по доріжці до: ${hit.name}...`;
       if (window.soundFX && window.soundFX.playWhoosh) window.soundFX.playWhoosh();
@@ -1774,13 +1776,9 @@
         if (this.shake.timer > 0) this.shake.timer = Math.max(0, this.shake.timer - dt);
         if (this.coinCombo.timer > 0) this.coinCombo.timer = Math.max(0, this.coinCombo.timer - dt);
 
-        const isTurbo = Boolean(
-          (window.SPIRIT_ARCADE && window.SPIRIT_ARCADE.boostTimer > 0) ||
-          (window.SPIRIT_POKEMON && window.SPIRIT_POKEMON.boostTimer > 0)
-        );
-        const runSpd = isTurbo ? 760 : 475;
+        const runSpd = 375;
         this.player.vx = moveX * runSpd;
-        if (Math.abs(moveX) > 0.1) { this.player.facing = moveX > 0 ? 1 : -1; this.player.walkTimer += dt * (isTurbo ? 16.5 : 12.2); }
+        if (Math.abs(moveX) > 0.1) { this.player.facing = moveX > 0 ? 1 : -1; this.player.walkTimer += dt * 10.4; }
         else this.player.walkTimer = 0;
         if (this.player.actionTimer > 0) this.player.actionTimer = Math.max(0, this.player.actionTimer - dt);
 
@@ -2055,7 +2053,7 @@
       const roomPuzzles = this.getRoomPuzzles(this.currentRoom).filter(pz => !(window.SPIRIT_REWARDS && window.SPIRIT_REWARDS.hasShard(pz.shardId)));
       this.nearPuzzle = pickClosest(roomPuzzles, 110);
       this.nearNpc = pickClosest(cfg.npcs || [], 110);
-      this.nearDoor = pickClosest(cfg.doors || [], 105);
+      this.nearDoor = pickClosest((cfg.doors || []).filter(d => !d.hidden), 105);
       this.nearSecret = pickClosest((cfg.secrets || []).filter(s => !s.invisible && !this.progress.foundSecrets[s.id]), 95, -80);
       this.nearestStation = pickClosest(cfg.stations || [], 110);
 
@@ -2298,8 +2296,9 @@
     renderWorldDoorsAndHints(ctx, cfg) {
       const t = performance.now() * 0.004;
 
-      // 1. Справжні двері / проходи (світловий промінь або замок!)
+      // 1. Справжні двері / проходи (приховані двері в малюнку ніяк не підсвічуються!)
       (cfg.doors || []).forEach(d => {
+        if (d.hidden) return;
         const locked = d.needKey && !this.progress.openedDoors[d.id];
         ctx.save();
         const grad = ctx.createLinearGradient(d.x, d.y - 220, d.x, d.y);
@@ -2469,8 +2468,10 @@
       });
       ctx.setLineDash([]); ctx.restore();
 
+      const curAtlasId = (this.locations[this.currentRoom] && this.locations[this.currentRoom].parentRoom) || this.currentRoom;
       Object.values(this.locations).forEach(loc => {
-        const p = toXY(loc.mapNode), unlocked = this.progress.unlockedRooms.includes(loc.id), isCur = loc.id === this.currentRoom;
+        if (!loc || loc.isSubRoom || !loc.mapNode) return;
+        const p = toXY(loc.mapNode), unlocked = this.progress.unlockedRooms.includes(loc.id), isCur = loc.id === curAtlasId;
         ctx.save();
         ctx.beginPath(); ctx.arc(p.x, p.y, isCur ? 12 : 9, 0, Math.PI * 2);
         ctx.fillStyle = isCur ? '#4ade80' : (unlocked ? '#38bdf8' : '#64748b'); ctx.fill();
@@ -2493,7 +2494,7 @@
         const b = toXY(this.locations[aw.pathIds[aw.segIdx + 1]].mapNode);
         dx = a.x + (b.x - a.x) * aw.t; dy = a.y + (b.y - a.y) * aw.t;
         facing = (b.x - a.x) >= 0 ? 1 : -1; walking = true; wTimer = aw.walkTimer;
-      } else { const cur = toXY(this.locations[this.currentRoom].mapNode); dx = cur.x; dy = cur.y; }
+      } else { const cur = toXY((this.locations[curAtlasId] || this.locations.mega_school).mapNode); dx = cur.x; dy = cur.y; }
       const dSp = walking && this.danikaWalkFrames.length >= 8 ? this.danikaWalkFrames[Math.floor(wTimer) % 8] : (this.sprites['outfit_' + this.player.outfitId] || this.danikaWalkFrames[0]);
       const bSp = walking && this.brunoWalkFrames.length >= 8 ? this.brunoWalkFrames[Math.floor(wTimer) % 8] : (this.sprites['bruno_custom_bruno'] || this.brunoWalkFrames[0]);
       this.drawCharacterSprite(ctx, bSp, dx - facing * 28, dy, 40, 38, facing, 0, null);

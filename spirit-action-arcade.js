@@ -221,13 +221,8 @@
         { id: 'db_3', minX: 14750, maxX: 16100, x: 15500, y: 1102, vx: 220,  vy: 0, r: 30, rot: 0, sx: 1, sy: 1, hitCd: 0, jumpRewardCd: 0 }
       ];
 
-      // 3. Мальовані турбо-килимки прискорення на підлозі
-      this.boostPads = [
-        { x: 1320,  y: 1135, w: 126, cd: 0, pulse: 0 },
-        { x: 5250,  y: 1135, w: 126, cd: 0, pulse: 0 },
-        { x: 10480, y: 1135, w: 126, cd: 0, pulse: 0 },
-        { x: 14580, y: 1135, w: 126, cd: 0, pulse: 0 }
-      ];
+      // 3. Турбо-килимки прибрано за побажанням користувача для комфортної ходьби
+      this.boostPads = [];
 
       // 4. Затишні чарівні хмарні полиці-платформи з м'яким прогинанням при приземленні
       this.floatingPlats = [
@@ -290,9 +285,8 @@
           const ry = (i % 3 === 1) ? 895 : ((i % 3 === 2) ? 980 : 1045);
           rings.push({ x: rx, y: ry, got: false });
         }
-        this.activeComp = { type: 'race', timeLeft: 40, score: 0, goal: 12, rings };
-        this.boostTimer = 2.0;
-        game.showToast('ЗОРЯНИЙ ЗАБІГ! Збери 12 золотих зірок за 40 секунд! Використовуй подвійний стрибок!');
+        this.activeComp = { type: 'race', timeLeft: 45, score: 0, goal: 12, rings };
+        game.showToast('ЗОРЯНИЙ ЗАБІГ! Збери 12 золотих зірок за 45 секунд! Використовуй подвійний стрибок!');
         if (window.soundFX && window.soundFX.playVictory) window.soundFX.playVictory();
       }
       this.updateCompBanner();

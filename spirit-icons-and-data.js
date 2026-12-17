@@ -278,7 +278,7 @@
       const m = window.MEGA_POKEMON_DATA;
       if (!m) return null;
       return {
-        id: 'mega_pokemon', name: 'Світ Покемонів: Поке-Долина та Арена Чемпіонів', shortName: 'Світ Покемонів',
+        id: 'mega_pokemon', name: 'Світ Покемонів: 6 Зон і 6 Таємних Кімнат', shortName: 'Світ Покемонів',
         isMegaPark: true, megaDataKey: 'MEGA_POKEMON_DATA', worldW: m.WORLD_W,
         unlockedByDefault: true, unlockReq: null, mapNode: { x: 15, y: 76 },
         bgSrc: 'assets/pokemon/pokemon_z1_lab.jpg',
@@ -511,6 +511,11 @@
     }
   };
 
+  // Реєструємо 6 прихованих внутрішніх кімнат Світу Покемонів (вхід через намальовані двері!)
+  if (window.POKE_SECRET_ROOMS) {
+    Object.assign(window.SPIRIT_LOCATIONS, window.POKE_SECRET_ROOMS);
+  }
+
   // 4. ГРАФ ДОРІЖОК НА КАРТІ ГАНДІЇ
   window.SPIRIT_MAP_EDGES = [
     ['villa', 'mega_school'],
@@ -553,6 +558,7 @@
     { id: 'q_mpoke_1', room: 'mega_pokemon', title: 'Світ Покемонів: Знайди Громовий Камінь Еволюції для Професора Оука', coins: 55, xp: 65 },
     { id: 'q_mpoke_2', room: 'mega_pokemon', title: 'Світ Покемонів: Англійський девіз Тренерки Місті на будиночку на дереві', coins: 45, xp: 55 },
     { id: 'q_mpoke_3', room: 'mega_pokemon', title: 'Світ Покемонів: Загадка Тренера Еша перед Сонячною Поке-Ареною', coins: 50, xp: 60 },
+    { id: 'q_mpoke_4', room: 'mega_pokemon', title: 'Світ Покемонів: Випробування Гім-Лідера Брока на терасі Поке-Гіму', coins: 65, xp: 75 },
     { id: 'q_mchachi_1', room: 'mega_chachi', title: 'Чачі Пірулі: Веселкова англійська Ніколь біля басейну кульок', coins: 40, xp: 50 },
     { id: 'q_mchachi_2', room: 'mega_chachi', title: 'Чачі Пірулі: Загадка Лео на 2-му поверсі Форту', coins: 50, xp: 60 },
     { id: 'q_mchachi_3', room: 'mega_chachi', title: 'Чачі Пірулі: Святкова загадка Ніко біля гірок', coins: 75, xp: 90 },
